@@ -25,7 +25,7 @@ public class ContactEndpointsTests
 
         var result = await ContactEndpoints.Send(request, service, CancellationToken.None);
 
-        Assert.IsType<Ok>(result);
+        Assert.IsType<Ok>(result.Result);
         Assert.Same(request, Assert.Single(service.Received));
     }
 }

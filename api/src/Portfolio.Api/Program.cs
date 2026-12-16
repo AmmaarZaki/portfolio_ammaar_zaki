@@ -12,10 +12,7 @@ builder.Services.AddHealthChecks();
 // Validates ContactRequest's data annotations before the endpoint runs; failure -> 400 (spec §4.1).
 builder.Services.AddValidation();
 builder.Services.AddScoped<IContactService, ContactService>();
-if (builder.Environment.IsDevelopment())
-{
-    builder.Services.AddSingleton<IEmailSender, FakeEmailSender>();
-}
+builder.Services.AddEmailSender(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
