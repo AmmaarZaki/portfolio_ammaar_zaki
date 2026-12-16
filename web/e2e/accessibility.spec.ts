@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 
 const pages = [
   { name: 'home', path: '/' },
+  { name: 'Case Study', path: '/case-studies/approval-portal' },
   { name: '404', path: '/no-such-page' },
 ];
 

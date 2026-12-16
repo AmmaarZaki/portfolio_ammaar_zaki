@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { HomePage } from './home-page';
 
 describe('HomePage', () => {
   async function render() {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(HomePage);
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
@@ -47,6 +49,49 @@ describe('HomePage', () => {
     expect(text).toContain(
       'Helped deliver a .NET 9 enterprise work approval portal that cut approval times from weeks to days.',
     );
+  });
+
+  it('given Experience, then each Role with a Case Study shows a card whose one link is named by its title', async () => {
+    const page = await render();
+
+    const cards = [...section(page, 'experience').querySelectorAll<HTMLAnchorElement>('a')];
+    const described = (a: HTMLAnchorElement, attr: string) =>
+      a
+        .getAttribute(attr)!
+        .split(' ')
+        .map((id) => page.querySelector(`#${id}`)?.textContent?.replace(/\s+/g, ' ').trim())
+        .join(' ');
+    expect(
+      cards.map((a) => ({
+        href: a.getAttribute('href'),
+        name: described(a, 'aria-labelledby'),
+        description: described(a, 'aria-describedby'),
+      })),
+    ).toEqual([
+      {
+        href: '/case-studies/course-builder',
+        name: 'Course Builder: Customisable Virtual Lab Training Platform',
+        description:
+          'A builder that lets training providers create their own customisable virtual lab courses, from labs and lab guides to quizzes, and publish them. .NET 10 · Angular 21 · EF Core · MySQL · Read case study →',
+      },
+      {
+        href: '/case-studies/approval-portal',
+        name: 'Enterprise work approval portal',
+        description:
+          'A role-based portal that replaced paper and scattered records, cutting approval times from weeks to days. .NET 9 · Angular 16 · MongoDB · Azure Functions · Read case study →',
+      },
+      {
+        href: '/case-studies/safety',
+        name: 'SAFETY platform: where I learned to structure a codebase',
+        description:
+          'A small internal GDPR data system, where I learned to structure a .NET backend and saw a project through from start to finish. .NET 6 · Angular 12 · SQL Server · Read case study →',
+      },
+    ]);
+    for (const link of cards) {
+      // The link holds only the title (WCAG 2.5.3); a stretched overlay makes the whole card clickable.
+      expect(link.textContent?.trim()).toBe(described(link, 'aria-labelledby'));
+      expect(link.closest('app-case-study-card')?.textContent).toContain('Case Study');
+    }
   });
 
   it('given Projects, then each card links to its repo and only the two Python apps have demos', async () => {

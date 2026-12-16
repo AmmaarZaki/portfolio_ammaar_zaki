@@ -1,0 +1,137 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { AppShell } from '../app';
+import { routes } from '../app.routes';
+
+describe('Case Study page', () => {
+  let fixture: ComponentFixture<AppShell>;
+
+  async function open(url: string) {
+    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    fixture = TestBed.createComponent(AppShell);
+    const page = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(page);
+    await TestBed.inject(Router).navigateByUrl(url);
+    await fixture.whenStable();
+    return page;
+  }
+
+  const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
+
+  afterEach(() => document.body.replaceChildren());
+
+  it('given the approval portal, then the header shows the title, summary, fact strip and chips', async () => {
+    const page = await open('/case-studies/approval-portal');
+
+    expect(text(page.querySelector('h1'))).toBe('Enterprise work approval portal');
+    const header = page.querySelector('article header')!;
+    expect(header.textContent).toContain(
+      'A role-based portal that replaced paper and scattered records, cutting approval times from weeks to days.',
+    );
+    expect([...header.querySelectorAll('.facts > *')].map(text)).toEqual([
+      'George Willcox Granite Ltd',
+      'Full Stack Software Developer',
+      'May 2023 – Nov 2025',
+      'Team of 3: lead, senior engineer, me',
+    ]);
+    expect([...header.querySelectorAll('.chip')].map(text)).toEqual([
+      'Angular 16',
+      'Bootstrap',
+      'Kendo UI',
+      '.NET 9',
+      'SQL Server',
+      'SSMS',
+      'MongoDB',
+      'APIM',
+      'Azure Service Bus',
+      'Azure Functions',
+    ]);
+  });
+
+  it('given the approval portal, then the body sections come in order, with the diagram slot first in Architecture', async () => {
+    const page = await open('/case-studies/approval-portal');
+
+    expect([...page.querySelectorAll('article h2')].map(text)).toEqual([
+      'Problem',
+      'What I did',
+      'Architecture',
+      'What was hard',
+      'Outcome',
+    ]);
+    const architecture = [...page.querySelectorAll('article h2')].find(
+      (h) => text(h) === 'Architecture',
+    )!;
+    expect(architecture.nextElementSibling?.matches('[data-diagram]')).toBe(true);
+    expect(text(page.querySelector('article'))).toContain(
+      'Approval times dropped from weeks to days.',
+    );
+  });
+
+  it('given SAFETY, which has no "What was hard", then that section is left out', async () => {
+    const page = await open('/case-studies/safety');
+
+    expect([...page.querySelectorAll('article h2')].map(text)).toEqual([
+      'Problem',
+      'What I did',
+      'Architecture',
+      'Outcome',
+    ]);
+  });
+
+  it('given an unknown slug, then the 404 page is shown', async () => {
+    const page = await open('/case-studies/nope');
+
+    expect(text(page.querySelector('h1'))).toBe("This page doesn't exist.");
+    expect(page.querySelector('app-case-study-page')).toBeNull();
+  });
+
+  it('given a Case Study, then the page title is "<title> · Ammaar Zaki"', async () => {
+    await open('/case-studies/course-builder');
+
+    expect(document.title).toBe(
+      'Course Builder: Customisable Virtual Lab Training Platform · Ammaar Zaki',
+    );
+  });
+
+  it('given a Case Study, then the top bar shows "Back to home" and the theme button, not the name', async () => {
+    const page = await open('/case-studies/safety');
+
+    const topBar = page.querySelector('header.top-bar')!;
+    const back = topBar.querySelector('a');
+    expect(text(back)).toBe('← Back to home');
+    expect(back?.getAttribute('href')).toBe('/');
+    expect(topBar.querySelector('button[aria-pressed]')).not.toBeNull();
+    expect(topBar.textContent).not.toContain('Ammaar Zaki');
+  });
+
+  it('given the home page, then the top bar still shows the name', async () => {
+    const page = await open('/');
+
+    const topBar = page.querySelector('header.top-bar')!;
+    expect(topBar.textContent).toContain('Ammaar Zaki');
+    expect(topBar.querySelector('a')).toBeNull();
+  });
+
+  it.each([
+    ['course-builder', 'approval-portal', 'Enterprise work approval portal'],
+    ['approval-portal', 'safety', 'SAFETY platform: where I learned to structure a codebase'],
+    ['safety', 'course-builder', 'Course Builder: Customisable Virtual Lab Training Platform'],
+  ])('given %s, then "Next" links to %s, wrapping round', async (slug, nextSlug, nextTitle) => {
+    const page = await open(`/case-studies/${slug}`);
+
+    const next = [...page.querySelectorAll('a')].find((a) => text(a)?.startsWith('Next:'));
+    expect(text(next)).toBe(`Next: ${nextTitle} →`);
+    expect(next?.getAttribute('href')).toBe(`/case-studies/${nextSlug}`);
+  });
+
+  it('when "Next" is followed, then the next Case Study opens with its heading focused', async () => {
+    const page = await open('/case-studies/course-builder');
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+
+    [...page.querySelectorAll('a')].find((a) => text(a)?.startsWith('Next:'))!.click();
+    await fixture.whenStable();
+
+    expect(text(page.querySelector('h1'))).toBe('Enterprise work approval portal');
+    expect(document.activeElement).toBe(page.querySelector('h1'));
+  });
+});
