@@ -75,7 +75,27 @@ Logs go to the console only; there is no telemetry.
 
 ## Running the browser tests
 
-_To be written, including `npx playwright test --ui`._
+The Playwright tests in `web/e2e/` run in Chromium against the prerendered build. That build is served the way Azure Static Web Apps will serve it, using the real `web/public/staticwebapp.config.json`: security headers, cache rules, the 404 page with status 404, and `trailingSlash: "never"`.
+
+```sh
+cd web
+npx playwright install chromium   # once, downloads the browser
+npm run build                     # prerendered build in dist/portfolio/browser
+npx playwright test               # all browser tests (or: npm run test:e2e)
+npx playwright test --ui          # the interactive runner: pick tests, watch them, step through
+npx playwright show-report        # the HTML report after a failed CI-style run
+```
+
+What runs:
+
+- `e2e/hosting.spec.ts`: response headers, caching, and the script CSP.
+- `e2e/not-found.spec.ts`: the 404 page and the trailing-slash redirect.
+- `e2e/accessibility.spec.ts`: axe (`@axe-core/playwright`) on home and 404 in both themes. Any violation fails.
+- Every test fails if the browser console reports a Content Security Policy violation (`e2e/fixtures.ts`). Import `test` and `expect` from `./fixtures`, not from `@playwright/test`.
+
+**Why not `swa start`?** The spec planned to serve the build with the Static Web Apps CLI emulator. Its v2.1.0 release doesn't follow the config: it applies the 404 rewrite to the first request only and shows its own 404 page after that, and it gets `trailingSlash: "never"` backwards (it redirects `/404` to `/404/`). Following the spec's fallback, `e2e/static-server.mjs` is a small Node server that reads the same `staticwebapp.config.json` and applies its `globalHeaders`, route headers, 404 override and trailing-slash rule. Playwright starts it on port 4280. To try the emulator again later: `npx @azure/static-web-apps-cli start dist/portfolio/browser`.
+
+**Script CSP.** The `Content-Security-Policy` response header deliberately has no `script-src`. Each page gets one from a `<meta>` CSP instead: `script-src 'self'` plus a SHA-256 hash for each inline script (hydration's event replay). Angular's `security.autoCsp` was meant to write this, but Angular 21 refuses it alongside prerendering ("Cannot set both SSR and auto-CSP at the same time"). So `scripts/add-script-csp.mjs` adds the meta after the build, as the `postbuild` npm script. Use `npm run build`, not `ng build` on its own.
 
 ## Deploys and infrastructure
 
