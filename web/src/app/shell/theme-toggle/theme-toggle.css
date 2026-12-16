@@ -20,3 +20,11 @@
   width: 20px;
   height: 20px;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-toggle {
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+}
