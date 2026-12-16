@@ -3,7 +3,9 @@
  * Public copy: ADR 0003 (confidentiality) applies to every change.
  *
  * Dated edits, made by hand (spec §3.7):
- * - After the move (March 2027): badge → "Based in Kuala Lumpur · Open to new roles".
+ * - After the move (March 2027): badge → "Based in Kuala Lumpur · Open to new roles";
+ *   ABOUT.closing → "After several years in the UK, I've moved home to Malaysia and am looking for my
+ *   next role in Kuala Lumpur or the Klang Valley, hybrid or remote."
  * - September 2027: "Five years" → "Six years" in the intro.
  */
 
@@ -34,4 +36,21 @@ export const HERO: Hero = {
   getInTouch: 'Get in touch',
   linkedIn: { label: 'LinkedIn', url: 'https://www.linkedin.com/in/ammaar-zaki/' },
   gitHub: { label: 'GitHub', url: 'https://github.com/AmmaarZaki' },
+};
+
+export interface About {
+  readonly heading: string;
+  readonly paragraphs: readonly string[];
+  /** Shown muted, after the paragraphs. */
+  readonly closing: string;
+}
+
+export const ABOUT: About = {
+  heading: 'About',
+  paragraphs: [
+    "I'm a software engineer who builds enterprise web applications in C#/.NET and Angular. At George Willcox Granite I helped deliver an enterprise work approval portal that cut approval times from weeks to days; at GoDeploy I'm building the Course Builder for a virtual lab training platform.",
+    'I work across the stack, from Angular front ends to .NET APIs, microservices and Azure. I care about test-driven development, SOLID design and code that the next engineer can pick up easily.',
+  ],
+  closing:
+    "After several years in the UK, I'm moving home to Malaysia in February 2027 and looking for my next role in Kuala Lumpur or the Klang Valley, hybrid or remote.",
 };
