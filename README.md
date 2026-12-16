@@ -40,6 +40,27 @@ curl -i -H "Content-Type: application/json" \
   http://localhost:5080/api/contact       # 200, and "email accepted" in the API's console
 ```
 
+Outside `Development`, the API sends a plain-text email through Azure Communication Services (ACS) from `noreply@ammaarzaki.com` (shown as "Ammaar Zaki Portfolio") and answers 200 once ACS accepts it. If ACS fails or takes more than 10 seconds, the API answers 502 with a ProblemDetails body that holds no message content. It signs in with `DefaultAzureCredential` (the Container App's managed identity in Azure); there is no connection string or key anywhere. Settings, as env vars in Azure (`Email__Endpoint`, `Email__Sender`, `Email__Recipient`):
+
+| Setting | Meaning |
+| --- | --- |
+| `Email:Endpoint` | ACS resource URL, `https://<name>.communication.azure.com` |
+| `Email:Sender` | Sender address; defaults to `noreply@ammaarzaki.com` (`appsettings.json`) |
+| `Email:Recipient` | Where contact emails go (a secret) |
+| `Email:UseAcs` | `true` sends for real in `Development` |
+
+To send real email locally (opt-in, needs the ACS resource and your account allowed to send with it):
+
+```sh
+az login
+cd api/src/Portfolio.Api
+dotnet user-secrets set "Email:Endpoint" "https://<name>.communication.azure.com"
+dotnet user-secrets set "Email:Recipient" "you@example.com"
+dotnet run -- --Email:UseAcs=true     # or: dotnet user-secrets set "Email:UseAcs" "true"
+```
+
+The display name "Ammaar Zaki Portfolio" is not in the code: ACS takes it from the `noreply` sender username resource on the email domain (set in Bicep).
+
 Tests and formatting:
 
 ```sh
