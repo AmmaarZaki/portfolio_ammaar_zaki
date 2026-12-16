@@ -1,0 +1,31 @@
+{
+  "trailingSlash": "never",
+  "routes": [
+    {
+      "route": "/*.{js,css}",
+      "headers": { "Cache-Control": "public, max-age=31536000, immutable" }
+    },
+    {
+      "route": "/*.html",
+      "headers": { "Cache-Control": "no-cache" }
+    },
+    {
+      "route": "/",
+      "headers": { "Cache-Control": "no-cache" }
+    },
+    {
+      "route": "/case-studies/*",
+      "headers": { "Cache-Control": "no-cache" }
+    }
+  ],
+  "responseOverrides": {
+    "404": { "rewrite": "/404/index.html", "statusCode": 404 }
+  },
+  "globalHeaders": {
+    "Content-Security-Policy": "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://api.ammaarzaki.com; upgrade-insecure-requests",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
+  }
+}
