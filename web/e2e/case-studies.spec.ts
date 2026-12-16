@@ -1,0 +1,59 @@
+import { expect, test } from './fixtures';
+
+const caseStudies = [
+  { slug: 'course-builder', title: 'Course Builder: Customisable Virtual Lab Training Platform' },
+  { slug: 'approval-portal', title: 'Enterprise work approval portal' },
+  { slug: 'safety', title: 'SAFETY platform: where I learned to structure a codebase' },
+];
+
+test.describe('Case Study pages', () => {
+  for (const { slug, title } of caseStudies) {
+    test(`given /case-studies/${slug}, then it is prerendered and served with status 200`, async ({
+      page,
+      request,
+    }) => {
+      const raw = await request.get(`/case-studies/${slug}`);
+      expect(raw.status()).toBe(200);
+      expect(raw.headers()['cache-control']).toBe('no-cache');
+      // Prerendered: the heading is in the HTML before any script runs.
+      expect(await raw.text()).toContain(`>${title}</h1>`);
+
+      await page.goto(`/case-studies/${slug}`);
+      await expect(page).toHaveTitle(`${title} · Ammaar Zaki`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    });
+  }
+
+  test('given an unknown slug, then the 404 page is served with status 404', async ({ page }) => {
+    const response = await page.goto('/case-studies/nope');
+
+    expect(response?.status()).toBe(404);
+    await expect(page).toHaveTitle('Page not found · Ammaar Zaki');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("This page doesn't exist.");
+  });
+
+  test('when a Case Study card is clicked on home, then that Case Study opens with its heading focused', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    await page.getByRole('link', { name: 'Enterprise work approval portal' }).click();
+
+    await expect(page).toHaveURL('/case-studies/approval-portal');
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText('Enterprise work approval portal');
+    await expect(heading).toBeFocused();
+    await expect(page.getByRole('banner').getByRole('link')).toHaveText('← Back to home');
+  });
+
+  test('when "Next" is followed from the last Case Study, then it wraps round to the first', async ({
+    page,
+  }) => {
+    await page.goto('/case-studies/safety');
+
+    await page.getByRole('link', { name: `Next: ${caseStudies[0].title} →` }).click();
+
+    await expect(page).toHaveURL('/case-studies/course-builder');
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  });
+});

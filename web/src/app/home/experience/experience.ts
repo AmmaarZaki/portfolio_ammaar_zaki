@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { getCaseStudySummary } from '../../content/case-studies';
 import { EMPLOYERS, EXPERIENCE_HEADING } from '../../content/experience';
 import { HomeSection } from '../home-section/home-section';
+import { CaseStudyCard } from './case-study-card';
 import { RoleEntry } from './role-entry';
 
 @Component({
   selector: 'app-experience',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HomeSection, RoleEntry],
+  imports: [CaseStudyCard, HomeSection, RoleEntry],
   template: `
     <app-home-section headingId="experience" [heading]="heading">
       @for (employer of employers; track employer.name) {
@@ -16,7 +18,11 @@ import { RoleEntry } from './role-entry';
             <span class="muted">{{ employer.location }}</span>
           </div>
           @for (role of employer.roles; track role.title) {
-            <app-role-entry [role]="role" />
+            <app-role-entry [role]="role">
+              @if (role.caseStudy; as slug) {
+                <app-case-study-card [caseStudy]="caseStudy(slug)" />
+              }
+            </app-role-entry>
           }
         </div>
       }
@@ -48,4 +54,5 @@ import { RoleEntry } from './role-entry';
 export class Experience {
   protected readonly heading = EXPERIENCE_HEADING;
   protected readonly employers = EMPLOYERS;
+  protected readonly caseStudy = getCaseStudySummary;
 }
