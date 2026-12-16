@@ -1,0 +1,45 @@
+# Private: the CV contains a phone number and email, and must never reach the public repo
+cv/
+# Planning notes and the throwaway layout prototype stay local (spec §1)
+.scratch/
+prototype/
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+coverage/
+out-tsc/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.lighthouseci/
+npm-debug.log*
+yarn-error.log*
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.trx
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pfx

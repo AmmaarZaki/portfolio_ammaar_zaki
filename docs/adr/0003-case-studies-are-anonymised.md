@@ -1,0 +1,3 @@
+# Case Studies are anonymised by default
+
+Ammaar has no permission from his employers to publish client or commercial details, so every **Case Study** describes the technical problem, his part in it and outcomes already stated on his CV, and nothing more. Specifically: the work approval portal's client domain and its client sites are not named. For the Course Builder, neither GoDeploy's partners, their type (e.g. which vendor's training providers) nor any sign-up or pilot numbers are published. The pilot is described only as "now in a pilot with early partners". A future edit that adds "richer" context to a Case Study must first get the employer's permission.

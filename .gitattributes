@@ -1,0 +1,4 @@
+# Normalise line endings to LF in the repo (matches .editorconfig)
+* text=auto eol=lf
+*.jpg binary
+*.png binary
