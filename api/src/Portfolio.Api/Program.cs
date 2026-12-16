@@ -1,3 +1,4 @@
+using Portfolio.Api.AbuseProtection;
 using Portfolio.Api.Contact;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,9 +18,13 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddSingleton<IEmailSender, FakeEmailSender>();
 }
 
+builder.Services.AddAbuseProtection();
+
 var app = builder.Build();
 
+app.UseAbuseProtection();
+
 app.MapHealthChecks("/health");
-app.MapPost("/api/contact", ContactEndpoints.Send);
+app.MapPost("/api/contact", ContactEndpoints.Send).WithAbuseProtection();
 
 app.Run();
