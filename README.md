@@ -22,7 +22,25 @@ _To be written._
 
 ### API
 
-_To be written._
+The contact API is a .NET 10 minimal API in `api/`. You need the .NET 10 SDK (`api/global.json` pins it).
+
+```sh
+cd api
+dotnet run --project src/Portfolio.Api   # listens on http://localhost:5080
+curl http://localhost:5080/health        # 200 when the app is up
+```
+
+Tests and formatting:
+
+```sh
+cd api
+dotnet test                                   # all tests
+dotnet test --filter Category=Integration     # integration tests only (tests/Portfolio.Api.Tests/Integration/)
+dotnet test --filter Category=Unit            # unit tests only (tests/Portfolio.Api.Tests/Unit/)
+dotnet format --verify-no-changes             # fails if any file needs formatting
+```
+
+Logs go to the console only; there is no telemetry.
 
 ## Running the browser tests
 
