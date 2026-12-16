@@ -1,0 +1,142 @@
+import { TestBed } from '@angular/core/testing';
+import { HomePage } from './home-page';
+
+describe('HomePage', () => {
+  async function render() {
+    const fixture = TestBed.createComponent(HomePage);
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function section(page: HTMLElement, id: string) {
+    return page.querySelector<HTMLElement>(`#${id}`)!.closest('section')!;
+  }
+
+  it('given the home page, then the sections appear in order with focusable headings', async () => {
+    const page = await render();
+
+    const headings = [...page.querySelectorAll('h2')];
+    expect(headings.map((h) => [h.id, h.textContent?.trim()])).toEqual([
+      ['about', 'About'],
+      ['experience', 'Experience'],
+      ['projects', 'Projects'],
+      ['skills', 'Skills'],
+      ['education', 'Education'],
+      ['contact', 'Contact'],
+    ]);
+    for (const h of headings) expect(h.getAttribute('tabindex')).toBe('-1');
+    expect(page.querySelector('footer')).toBeNull();
+  });
+
+  it('given Experience, then each Role is listed under its Employer, newest first', async () => {
+    const page = await render();
+
+    const employers = [...section(page, 'experience').querySelectorAll('.employer')].map((e) => ({
+      name: e.querySelector('h3')?.textContent?.trim(),
+      roles: [...e.querySelectorAll('app-role-entry .title')].map((t) => t.textContent?.trim()),
+    }));
+    expect(employers).toEqual([
+      { name: 'GoDeploy Ltd', roles: ['Software Engineer'] },
+      {
+        name: 'George Willcox Granite Ltd',
+        roles: ['Full Stack Software Developer', 'Junior Software Developer'],
+      },
+    ]);
+    const text = section(page, 'experience').textContent;
+    expect(text).toContain('Nov 2025 – present');
+    expect(text).toContain(
+      'Helped deliver a .NET 9 enterprise work approval portal that cut approval times from weeks to days.',
+    );
+  });
+
+  it('given Projects, then each card links to its repo and only the two Python apps have demos', async () => {
+    const page = await render();
+
+    const projects = section(page, 'projects');
+    const hrefs = [...projects.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual([
+      'https://github.com/AmmaarZaki/python-chat-app',
+      'https://python-chat-app-dlqp.onrender.com',
+      'https://github.com/AmmaarZaki/cnn-image-classification',
+      'https://cnn-image-classification-xgnk.onrender.com/',
+      'https://github.com/AmmaarZaki/mern-web-auth',
+      'https://github.com/AmmaarZaki/mern-prod-web',
+    ]);
+    expect(projects.textContent).toContain('Things I build outside work to try other stacks.');
+    expect(projects.querySelectorAll('.wake')).toHaveLength(2);
+  });
+
+  it('given Skills, then there are three groups', async () => {
+    const page = await render();
+
+    const groups = [...section(page, 'skills').querySelectorAll('h3')].map((h) =>
+      h.textContent?.trim(),
+    );
+    expect(groups).toEqual(['Languages & frameworks', 'Cloud & data', 'Practices & tools']);
+  });
+
+  it('given Education and Contact, then they show the signed-off copy and no contact details', async () => {
+    const page = await render();
+
+    expect(section(page, 'education').textContent).toContain(
+      'MARA Professional College Beranang, Malaysia · 2019 · CGPA 3.97 / 4.00',
+    );
+    const contact = section(page, 'contact');
+    expect(contact.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Hiring in Malaysia or across APAC? Send me a message below, or find me on LinkedIn.',
+    );
+    expect(contact.querySelector('a')?.getAttribute('href')).toBe(
+      'https://www.linkedin.com/in/ammaar-zaki/',
+    );
+    expect(contact.textContent).toContain(
+      "Your message is emailed straight to me. This site doesn't store it.",
+    );
+    expect(page.textContent).not.toMatch(/@|mailto:|tel:/);
+  });
+
+  describe('when "Get in touch" is clicked', () => {
+    function stubReducedMotion(reduce: boolean) {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === '(prefers-reduced-motion: no-preference)' ? !reduce : false,
+      }));
+    }
+
+    async function clickGetInTouch() {
+      const page = await render();
+      document.body.appendChild(page);
+      const scrollIntoView = vi.fn();
+      // jsdom has no layout, so no scrollIntoView.
+      HTMLElement.prototype.scrollIntoView = scrollIntoView;
+
+      const link = [...page.querySelectorAll('a')].find((a) =>
+        a.textContent?.includes('Get in touch'),
+      )!;
+      const notCancelled = link.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true }),
+      );
+      const focused = document.activeElement;
+      page.remove();
+      return { scrollIntoView, notCancelled, focused };
+    }
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('then focus moves to the Contact heading, scrolling smoothly', async () => {
+      stubReducedMotion(false);
+
+      const { scrollIntoView, notCancelled, focused } = await clickGetInTouch();
+
+      expect(focused?.id).toBe('contact');
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth' });
+      expect(notCancelled).toBe(false);
+    });
+
+    it('given reduced motion, then it jumps without smooth scrolling', async () => {
+      stubReducedMotion(true);
+
+      const { scrollIntoView } = await clickGetInTouch();
+
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'auto' });
+    });
+  });
+});

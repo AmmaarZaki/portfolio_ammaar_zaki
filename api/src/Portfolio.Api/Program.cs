@@ -1,3 +1,4 @@
+using Portfolio.Api.AbuseProtection;
 using Portfolio.Api.Contact;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,9 +15,13 @@ builder.Services.AddValidation();
 builder.Services.AddScoped<IContactService, ContactService>();
 builder.Services.AddEmailSender(builder.Configuration, builder.Environment);
 
+builder.Services.AddAbuseProtection();
+
 var app = builder.Build();
 
+app.UseAbuseProtection();
+
 app.MapHealthChecks("/health");
-app.MapPost("/api/contact", ContactEndpoints.Send);
+app.MapPost("/api/contact", ContactEndpoints.Send).WithAbuseProtection();
 
 app.Run();
