@@ -30,6 +30,16 @@ dotnet run --project src/Portfolio.Api   # listens on http://localhost:5080
 curl http://localhost:5080/health        # 200 when the app is up
 ```
 
+`POST /api/contact` takes a camelCase JSON body `{ "name", "email", "company", "message", "website" }`. Name (up to 100), Email (up to 254, valid) and Message (up to 2,000) are required; Company (up to 100) is optional, and missing, `null` or `""` all mean "not given". A field that fails validation gives a 400. `website` is a honeypot: if it is filled in, the API answers 200 and sends nothing.
+
+In `Development`, no email is sent: `FakeEmailSender` only logs `email accepted (N chars)`. Message content is never logged.
+
+```sh
+curl -i -H "Content-Type: application/json" \
+  -d '{"name":"Ada","email":"ada@example.com","message":"Hello"}' \
+  http://localhost:5080/api/contact       # 200, and "email accepted" in the API's console
+```
+
 Tests and formatting:
 
 ```sh
