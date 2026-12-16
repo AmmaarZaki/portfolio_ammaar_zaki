@@ -1,0 +1,26 @@
+/* Colour tokens (spec §3.5). Dark is the default on every page; the theme toggle sets data-theme="light". */
+:root {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --surface: #171a21;
+  --text: #e8e8e6;
+  --muted: #9aa0a6;
+  --line: #262a33;
+  --control-line: #6b7280;
+  --accent: #8aa6ff;
+  --accent-soft: #1c2440;
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3eadb;
+  --surface: #fbf5ea;
+  --text: #2a2119;
+  --muted: #665746;
+  --line: #ddd0b9;
+  --control-line: #8a7760;
+  --accent: #9c3f26;
+  --accent-soft: #f2dccf;
+  --shadow: 0 6px 24px rgba(60, 35, 10, 0.1);
+}
