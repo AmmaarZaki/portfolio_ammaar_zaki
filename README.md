@@ -18,7 +18,13 @@ _To be written: links to each ADR in [`docs/adr/`](docs/adr/)._
 
 ### Web
 
-_To be written._
+```sh
+cd web
+npm ci
+npm start          # ng serve on http://localhost:4200
+```
+
+The contact form posts to `/api/contact` on the same origin in development; `web/proxy.conf.json` forwards `/api` to the API on `http://localhost:5080`, so run the API too (below) to try the form. Production builds post to `https://api.ammaarzaki.com` (`web/src/environments/`).
 
 ### API
 
