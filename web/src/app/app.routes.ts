@@ -5,9 +5,7 @@ import {
   getCaseStudySummary,
   isCaseStudySlug,
 } from './content/case-studies';
-import { HomePage } from './home/home-page';
 import { NOT_FOUND } from './content/not-found';
-import { NotFoundPage } from './not-found/not-found-page';
 
 /**
  * Route data read by the shell: `dock: false` leaves the Dock out (spec §3.1);
@@ -19,7 +17,7 @@ export interface ShellRouteData {
 }
 
 const notFound = {
-  component: NotFoundPage,
+  loadComponent: () => import('./not-found/not-found-page').then((m) => m.NotFoundPage),
   title: NOT_FOUND.title,
   data: { dock: false } satisfies ShellRouteData,
 };
@@ -31,8 +29,14 @@ const caseStudyTitle: ResolveFn<string> = (route) =>
   getCaseStudySummary(route.paramMap.get('slug') as CaseStudySlug).title +
   CASE_STUDY_LABELS.titleSuffix;
 
+// Every page is lazy, to keep the initial bundle under budget; the prerendered HTML
+// modulepreloads the current page's chunk, so there is no extra round trip.
 export const routes: Routes = [
-  { path: '', component: HomePage, title: 'Ammaar Zaki · Software Engineer' },
+  {
+    path: '',
+    loadComponent: () => import('./home/home-page').then((m) => m.HomePage),
+    title: 'Ammaar Zaki · Software Engineer',
+  },
   {
     path: 'case-studies/:slug',
     canMatch: [knownCaseStudy],
