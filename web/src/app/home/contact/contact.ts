@@ -9,7 +9,7 @@ import { HomeSection } from '../home-section/home-section';
   imports: [HomeSection],
   template: `
     <app-home-section headingId="contact" [heading]="contact.heading">
-      <p>
+      <p class="intro">
         {{ contact.introBefore
         }}<a [href]="contact.introLink.url" target="_blank" rel="noopener">{{
           contact.introLink.label
@@ -20,6 +20,12 @@ import { HomeSection } from '../home-section/home-section';
     </app-home-section>
   `,
   styles: `
+    /* A link inside a sentence needs more than colour to stand out (axe link-in-text-block). */
+    .intro a {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
     .privacy {
       font-size: 0.85rem;
     }
