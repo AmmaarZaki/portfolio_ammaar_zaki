@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CONTACT } from '../../content/contact';
 import { HomeSection } from '../home-section/home-section';
+import { ContactForm } from './contact-form';
 
-/** The contact form itself arrives with the Contact form ticket, between the intro and the privacy line. */
 @Component({
   selector: 'app-contact',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HomeSection],
+  imports: [HomeSection, ContactForm],
   template: `
     <app-home-section headingId="contact" [heading]="contact.heading">
       <p class="intro">
@@ -16,6 +16,15 @@ import { HomeSection } from '../home-section/home-section';
         }}</a
         >{{ contact.introAfter }}
       </p>
+      <!--
+        Reactive Forms is ~40 kB, too much for the initial bundle (300 kB budget): the form loads once the
+        page is idle. The placeholder holds its height, so nothing shifts when it arrives.
+      -->
+      @defer (on idle) {
+        <app-contact-form />
+      } @placeholder {
+        <div class="form-placeholder"></div>
+      }
       <p class="muted privacy">{{ contact.privacy }}</p>
     </app-home-section>
   `,
@@ -24,6 +33,11 @@ import { HomeSection } from '../home-section/home-section';
     .intro a {
       text-decoration: underline;
       text-underline-offset: 2px;
+    }
+
+    .form-placeholder {
+      min-height: 507px;
+      margin: 1.5rem 0;
     }
 
     .privacy {
