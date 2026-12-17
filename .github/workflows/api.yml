@@ -1,0 +1,205 @@
+# API CI/CD (spec §7). The README's "API deploys" section explains each job.
+#
+# changes -> test -> deploy        on every PR and every push to main
+#                                  (deploy only on a push to main)
+#
+# Each job's `name:` is "api / <job>" because a required check (a ruleset)
+# matches the check run's name, which is the job's `name:` alone, without the
+# workflow's. Plain `test` would clash with the web workflow's `test`.
+name: api
+
+on:
+  # No `paths:` filters here on purpose: a workflow skipped by a trigger filter
+  # never reports `api / test`, so a required check would wait forever. The
+  # `changes` job does the filtering instead, and a skipped job counts as a pass.
+  push:
+    branches: [main]
+  pull_request:
+
+# Least privilege: jobs only get what they ask for below.
+permissions:
+  contents: read
+
+# One run per PR (or per branch on push). A new push to a PR cancels the run
+# that's still going; runs on main always finish, so a deploy is never cut off.
+concurrency:
+  group: api-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Where the API lives in Azure (infra/main.bicep). Not secrets, so plain text.
+env:
+  RESOURCE_GROUP: rg-portfolio
+  CONTAINER_APP: ca-portfolio-api
+  HEALTH_URL: https://api.ammaarzaki.com/health
+
+jobs:
+  changes:
+    name: api / changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # actions/checkout (paths-filter uses git on push)
+      pull-requests: read # paths-filter lists a PR's files through the API
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # On a push, paths-filter runs `git fetch` to find the previous tip of
+          # main. That works without the token only because this repo is public;
+          # a private repo would need persist-credentials: true here.
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          # On a PR: the PR's files against its base. On a push to main: the
+          # commits since the previous tip of main. .editorconfig holds the
+          # rules `dotnet format` checks.
+          filters: |
+            api:
+              - 'api/**'
+              - '.github/workflows/api.yml'
+              - '.editorconfig'
+
+  test:
+    name: api / test
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # global.json says "10.0.100 or any newer 10.0 SDK" (rollForward:
+      # latestFeature). setup-dotnet reads that as "install the newest 10.0
+      # SDK", the same SDK the Dockerfile's sdk:10.0 image carries, so the tests
+      # run on the SDK the image compiles with (README, "Which .NET SDK").
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: api/global.json
+      - name: Show the SDK
+        run: echo "Tested on .NET SDK $(dotnet --version)" >> "$GITHUB_STEP_SUMMARY"
+      - run: dotnet restore
+      - name: Formatting (dotnet format)
+        run: dotnet format --verify-no-changes --no-restore
+      - name: Tests (dotnet test)
+        run: dotnet test --no-restore
+
+  deploy:
+    name: api / deploy
+    needs: [changes, test]
+    # Only a push to main deploys; PRs are tested, never deployed (no API preview).
+    if: >-
+      needs.changes.outputs.api == 'true' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The federated credential in Bicep trusts only tokens for this environment
+    # (subject repo:<owner>/<repo>:environment:production). No approval rule.
+    environment:
+      name: production
+      url: ${{ env.HEALTH_URL }}
+    permissions:
+      contents: read # actions/checkout
+      packages: write # push the image to GHCR with GITHUB_TOKEN
+      id-token: write # ask GitHub for the OIDC token that azure/login swaps for an Azure one
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # GHCR names must be lowercase, and the owner (AmmaarZaki) isn't. One tag
+      # per commit, the full SHA; no `latest`, so every image says what's in it.
+      - name: Work out the image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/portfolio-api:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN can push packages for this repo (packages: write above);
+      # it expires when the job ends, so nothing is stored.
+      - name: Sign in to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      # Same command as locally. The source label links the package to this
+      # repo, so it shows on the repo page.
+      - name: Build the image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: >-
+          docker build
+          --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}"
+          --tag "$IMAGE"
+          api
+
+      - name: Push the image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: docker push "$IMAGE"
+
+      # OIDC: the action gets a short-lived token from GitHub that says "this is
+      # a job in <repo>, environment production", and Azure swaps it for an
+      # Azure token for the pipeline identity, because the identity's federated
+      # credential trusts exactly that. These IDs aren't secrets (they're
+      # useless without a matching GitHub token), so they're repo variables.
+      - name: Sign in to Azure (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # Makes a new revision with only the image changed; everything else
+      # (env vars, secret, probe) carries over from the current revision.
+      - name: Roll the Container App onto the image
+        id: update
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: |
+          revision=$(az containerapp update \
+            --resource-group "$RESOURCE_GROUP" --name "$CONTAINER_APP" \
+            --image "$IMAGE" \
+            --query properties.latestRevisionName --output tsv)
+          echo "New revision: $revision"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+      # The app scales to zero, so the first request starts a replica: allow
+      # up to 5 minutes. Wait for the new revision to be the ready one first,
+      # so a 200 from the old revision can't pass for the new image.
+      - name: Wait for /health
+        env:
+          REVISION: ${{ steps.update.outputs.revision }}
+        run: |
+          deadline=$((SECONDS + 300))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            ready=$(az containerapp show \
+              --resource-group "$RESOURCE_GROUP" --name "$CONTAINER_APP" \
+              --query properties.latestReadyRevisionName --output tsv)
+            if [ "$ready" = "$REVISION" ]; then
+              status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "$HEALTH_URL" || true)
+              echo "Revision $REVISION is ready; /health answered $status"
+              [ "$status" = "200" ] && exit 0
+            else
+              echo "Waiting for revision $REVISION to be ready (ready: ${ready:-none})"
+            fi
+            sleep 10
+          done
+          echo "::error::$HEALTH_URL did not answer 200 on revision $REVISION within 5 minutes"
+          exit 1
+
+      - name: Summary
+        if: always()
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          REVISION: ${{ steps.update.outputs.revision }}
+        run: |
+          {
+            echo "### API deploy"
+            echo "- Image: \`$IMAGE\`"
+            echo "- Revision: \`${REVISION:-not created}\`"
+            echo "- Health: $HEALTH_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
