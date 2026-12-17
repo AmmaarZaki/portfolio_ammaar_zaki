@@ -12,6 +12,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { CASE_STUDY_LABELS, CaseStudySlug, nextCaseStudy } from '../content/case-studies';
 import { CASE_STUDY_SECTION_HEADINGS, getCaseStudy } from '../content/case-study-bodies';
+import { BackNavigation } from '../shell/back-navigation';
 import { FactStrip } from './fact-strip';
 
 /** Lazy-loaded; the route's canMatch guard has already checked the slug (spec §3.1, §3.4). */
@@ -44,7 +45,11 @@ import { FactStrip } from './fact-strip';
       }
     </article>
     @let next = nextCaseStudy();
+    @let back = backNavigation.bottom();
     <nav class="pager" aria-label="Case Studies">
+      <a class="back" [href]="back.href" (click)="backNavigation.follow(back, $event)">{{
+        back.label
+      }}</a>
       <a class="next" [routerLink]="['/case-studies', next.slug]">{{ labels.next(next.title) }}</a>
     </nav>
   `,
@@ -85,17 +90,17 @@ import { FactStrip } from './fact-strip';
       margin: 0 0 1rem;
     }
 
-    /* Back (bottom left) joins Next in a later ticket. */
     .pager {
       display: flex;
       flex-wrap: wrap;
-      justify-content: flex-end;
+      justify-content: space-between;
       gap: 1rem;
       margin-top: 3rem;
       padding-top: 1.5rem;
       border-top: 1px solid var(--line);
     }
 
+    .back,
     .next {
       display: inline-flex;
       align-items: center;
@@ -115,6 +120,7 @@ export class CaseStudyPage {
   protected readonly caseStudy = computed(() => getCaseStudy(this.slug()));
   protected readonly nextCaseStudy = computed(() => nextCaseStudy(this.slug()));
   protected readonly labels = CASE_STUDY_LABELS;
+  protected readonly backNavigation = inject(BackNavigation);
   protected readonly sections = computed(() => {
     const sections = this.caseStudy().sections;
     return CASE_STUDY_SECTION_HEADINGS.flatMap(([key, heading]) => {
