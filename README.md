@@ -318,7 +318,7 @@ The choices:
 - Dependabot rebases its open PR by itself only when the PR has a merge conflict with `main`, and stops after the PR has been open 30 days. A PR that's merely behind `main` is left alone, which is fine because the ruleset doesn't require branches to be up to date (see below). If you push a commit to one of its PRs, it stops rebasing that PR, so it doesn't overwrite your change.
 - A comment `@dependabot rebase` or `@dependabot recreate` on its PR asks it to rebase or rebuild the PR from scratch.
 
-Security updates (a PR as soon as a dependency has a known vulnerability, rather than on Monday) are a separate switch, Settings > Code security > **Dependabot security updates**. They don't need this file.
+Security updates (a PR as soon as a dependency has a known vulnerability, rather than on Monday) are a separate switch, Settings > Advanced Security > **Dependabot security updates** (GitHub renamed the page from "Code security" in 2025). They don't need this file.
 
 ### The `main` ruleset (by hand)
 
