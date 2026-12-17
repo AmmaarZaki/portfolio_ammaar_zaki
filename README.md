@@ -315,7 +315,7 @@ The choices:
 **It only starts once the file is on `main`.** GitHub reads `dependabot.yml` from the default branch only, so nothing happens until this file is merged. After that, check it's running: the repo > Insights > Dependency graph > **Dependabot** tab lists the four entries with when each last checked, and **Check for updates** runs one now. Errors (a manifest it can't read, say) show there too.
 
 **Day to day:**
-- When `main` moves, Dependabot rebases its open PRs by itself. If you push a commit to one of its PRs, it stops doing that for that PR, so it doesn't overwrite your change.
+- Dependabot rebases its open PR by itself only when the PR has a merge conflict with `main`, and stops after the PR has been open 30 days. A PR that's merely behind `main` is left alone, which is fine because the ruleset doesn't require branches to be up to date (see below). If you push a commit to one of its PRs, it stops rebasing that PR, so it doesn't overwrite your change.
 - A comment `@dependabot rebase` or `@dependabot recreate` on its PR asks it to rebase or rebuild the PR from scratch.
 
 Security updates (a PR as soon as a dependency has a known vulnerability, rather than on Monday) are a separate switch, Settings > Code security > **Dependabot security updates**. They don't need this file.
