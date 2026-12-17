@@ -79,6 +79,18 @@ dotnet format --verify-no-changes             # fails if any file needs formatti
 
 Logs go to the console only; there is no telemetry.
 
+### API in Docker
+
+`api/Dockerfile` is the image Azure Container Apps runs: a multi-stage build on `mcr.microsoft.com/dotnet/sdk:10.0` that ships only the published output on `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled` (no shell, non-root user `app`, port 8080). The image holds no secrets; `api/.dockerignore` keeps build output, tests and local secret files out of the build context. Needs Docker Desktop (WSL 2 backend on Windows). From the repo root:
+
+```sh
+docker build -t portfolio-api api                # build context is api/
+docker run --rm -p 8080:8080 portfolio-api       # Ctrl+C to stop
+curl -i http://localhost:8080/health             # 200 Healthy (curl.exe in Windows PowerShell)
+```
+
+The container runs as `Production` with no email settings, so only `/health` is useful locally; in Azure, Bicep supplies `Email__*` as env vars.
+
 ## Running the browser tests
 
 The Playwright tests in `web/e2e/` run in Chromium against the prerendered build. That build is served the way Azure Static Web Apps will serve it, using the real `web/public/staticwebapp.config.json`: security headers, cache rules, the 404 page with status 404, and `trailingSlash: "never"`.

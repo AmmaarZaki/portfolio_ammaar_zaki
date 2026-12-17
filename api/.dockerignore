@@ -1,0 +1,23 @@
+# The build context is api/. Anything listed here never reaches Docker, so it can't end up in the image.
+
+# Local build output: the build stage compiles its own, and stale Windows bin/obj would clash with it
+**/bin/
+**/obj/
+
+# Tests are run by CI, not shipped
+tests/
+
+# Local secrets and machine settings: the image holds no secrets (spec §4.6); Azure supplies settings as env vars
+**/.env
+**/.env.*
+**/*.pfx
+**/secrets.json
+**/*.user
+
+# Editor, test-run and Docker files: not needed inside the image
+**/.vs/
+**/.vscode/
+**/.idea/
+**/TestResults/
+Dockerfile
+.dockerignore
