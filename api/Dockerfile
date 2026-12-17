@@ -4,8 +4,10 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
+# global.json first, so `dotnet` here obeys the same SDK rule as CI (README, "Which .NET SDK").
+COPY global.json ./
+
 # Restore from the project file alone, so this layer stays cached until a package reference changes.
-# global.json is deliberately not copied: it pins a newer SDK band than this image ships.
 COPY src/Portfolio.Api/Portfolio.Api.csproj src/Portfolio.Api/
 RUN dotnet restore src/Portfolio.Api/Portfolio.Api.csproj
 

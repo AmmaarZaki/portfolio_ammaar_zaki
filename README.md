@@ -28,7 +28,7 @@ The contact form posts to `/api/contact` on the same origin in development; `web
 
 ### API
 
-The contact API is a .NET 10 minimal API in `api/`. You need the .NET 10 SDK (`api/global.json` pins it).
+The contact API is a .NET 10 minimal API in `api/`. You need a .NET 10 SDK, 10.0.100 or newer (`api/global.json`; see [Which .NET SDK](#which-net-sdk)).
 
 ```sh
 cd api
@@ -89,7 +89,7 @@ docker run --rm -p 8080:8080 portfolio-api       # Ctrl+C to stop
 curl -i http://localhost:8080/health             # 200 Healthy (curl.exe in Windows PowerShell)
 ```
 
-The image builds with whatever SDK the `sdk:10.0` tag ships, not the `api/global.json` pin (`10.0.404`): Microsoft's SDK images carry the `1xx` feature band, which `rollForward: latestFeature` can't roll down to, so the Dockerfile leaves `global.json` out.
+The build stage copies `api/global.json` in, so the image follows the same SDK rule as CI and your machine (see [Which .NET SDK](#which-net-sdk)).
 
 The container runs as `Production` with no email settings, so only `/health` is useful locally; in Azure, Bicep supplies `Email__*` as env vars.
 
@@ -173,6 +173,98 @@ The deploy action signs in to the Static Web App with its deployment token, stor
 If the token ever leaks, reset it (Manage deployment token > **Reset token**), so the old one no longer works, then put the new one in the secret (the pen icon next to it > Update secret).
 
 To check the workflow works, open a PR that touches `web/`: `web / test` and `web / deploy` should go green, and the PR should get a comment with a working preview address. Merge it, and the run on `main` should deploy to production.
+
+### API deploys (`.github/workflows/api.yml`)
+
+The API deploys itself too. On every pull request and every push to `main`, GitHub Actions runs the workflow `api`, which tests the API. A push to `main` then builds the Docker image, pushes it to GitHub's container registry (GHCR), and moves the Container App `ca-portfolio-api` onto it. PRs are only tested: there is no API preview.
+
+The workflow has three jobs, named `api / changes`, `api / test` and `api / deploy`, with the `api / ` prefix for the same reason as `web / ` above. The `main` ruleset (ticket 21) must require `api / test`, spelled exactly like that.
+
+1. **`changes`** works like the web one: if nothing in `api/`, the workflow file or `.editorconfig` (the rules `dotnet format` checks) changed, the other jobs are skipped, and a skipped required check counts as a pass.
+2. **`test`** (job name and required check `api / test`) runs, in `api/`: `dotnet restore` → `dotnet format --verify-no-changes` → `dotnet test`, the same commands as locally. The SDK it used is on the run's Summary page.
+3. **`deploy`** runs only on a push to `main`, after `test` passed, in the GitHub environment `production`. Step by step:
+   - **Build** `api/Dockerfile` with the same command as locally (`docker build … api`).
+   - **Push** it as `ghcr.io/ammaarzaki/portfolio-api:<full commit SHA>`. GHCR names must be lowercase, so the workflow lowercases the owner. It signs in to GHCR with `GITHUB_TOKEN`, the token GitHub creates for each run and throws away afterwards; `packages: write` lets it push.
+     **Why no `latest` tag?** Each image is named after the commit it was built from, so you can always tell what's running, and rolling back is naming an older SHA (below).
+   - **Sign in to Azure with OIDC** ([`azure/login`](https://github.com/Azure/login)), explained below.
+   - **Add the `containerapp` CLI extension** (`az extension add --name containerapp --upgrade`). The `az containerapp` commands live in an extension, not in the Azure CLI itself.
+     **Why add it by hand?** Otherwise the first `az containerapp` command installs it on the fly, quietly, with whatever version it finds. Adding it as its own step makes that visible in the log.
+   - **`az containerapp update --image`**: Container Apps makes a new revision (a numbered version of the app) that is a copy of the current one with only the image changed, and moves the traffic to it once it's ready. The env vars, the recipient secret and the probe carry over. The revision is named `ca-portfolio-api--gh-<run id>-<attempt>`.
+     **Why name the revision after the run?** A revision is only made when something in it changes. Re-running a failed deploy of the same commit (as in one-time setup step 3) sends the same image, so without a new name Azure might make no new revision and leave the failed one as the latest. The run id and attempt number are new on every run and re-run, so each one gets a fresh revision.
+   - **Wait for `/health`**: it waits until the new revision is the ready one, then asks `https://api.ammaarzaki.com/health` every 10 seconds until it answers 200, for up to 5 minutes. If one `az` call fails on the way (a network blip), it just asks again. If it never answers 200, the job fails and you get an email from GitHub. The image, the revision and the URL are on the run's Summary page.
+     **Why up to 5 minutes?** The app scales to zero when idle, so the first request has to start a replica (a cold start), which can take a while.
+     **Why wait for the revision first?** Until the new revision is ready, the old one still answers, and its 200 would pass for the new image.
+
+#### How the OIDC sign-in works (no Azure secret anywhere)
+
+To change the Container App, the workflow has to sign in to Azure as someone. The old way is a service principal with a password stored as a GitHub secret: it lives forever, and anyone who reads it can use it from anywhere. OIDC (OpenID Connect) replaces the password with a short-lived, signed statement from GitHub:
+
+1. Because the job has `id-token: write`, it can ask GitHub for an **ID token**: a small document, signed by GitHub's issuer `https://token.actions.githubusercontent.com`, that says who is asking. Its `subject` says `repo:AmmaarZaki/portfolio_ammaar_zaki:environment:production`, and it is only valid for a few minutes.
+2. `azure/login` sends that token to Microsoft Entra ID and asks for an Azure token for the pipeline identity `id-portfolio-github` (a user-assigned managed identity, in `main.bicep`).
+3. Entra ID checks the token against the identity's **federated credential** (`github-production` in Bicep). The credential says: trust a token if GitHub's issuer signed it, its audience is `api://AzureADTokenExchange`, and its subject is exactly this repo's `production` environment. If all three match, Entra ID hands back an Azure token; otherwise it refuses. A run from a fork, another repo, or a job without `environment: production` is refused. That's why the job names the environment.
+4. The Azure token can do only what the identity is allowed to do: **Container Apps Contributor on `ca-portfolio-api`**, nothing else in the subscription. It expires within the hour.
+
+So nothing secret is stored. The workflow needs three IDs to say which identity to sign in as, but they aren't secrets: knowing them gets you nothing without a GitHub token that matches the federated credential. They live in GitHub as **variables**, not secrets, so you can read them in the settings and in the logs.
+
+**If the sign-in fails with "No subscriptions found".** The identity's only role is on the Container App, not on the subscription or the resource group. That's normally enough for `azure/login` to see the subscription, but if Azure is still catching up on a new role assignment (it can take a few minutes) it may not be. Wait and press **Re-run failed jobs**. If it keeps failing, check in the portal that `id-portfolio-github` has Container Apps Contributor on `ca-portfolio-api` (the app > Access control (IAM) > Role assignments), and that `AZURE_SUBSCRIPTION_ID` is the subscription the app is in. Don't fix it with `allow-no-subscriptions: true`: that signs in without a subscription, and the `az containerapp` commands then fail anyway.
+
+#### One-time setup (by hand)
+
+After the Bicep deploys above, before the first push to `main` that touches `api/`:
+
+1. **Set the three repo variables** from the Bicep outputs. In GitHub: the repo > Settings > Secrets and variables > Actions > **Variables** tab > New repository variable, once for each:
+
+   | Variable | Bicep output |
+   | --- | --- |
+   | `AZURE_CLIENT_ID` | `pipelineClientId` (the pipeline identity, not the Container App's) |
+   | `AZURE_TENANT_ID` | `tenantId` |
+   | `AZURE_SUBSCRIPTION_ID` | `subscriptionId` |
+
+   Or from the CLI, signed in with both `az login` and `gh auth login`:
+   ```sh
+   outputs() { az deployment group show -g rg-portfolio -n main --query "properties.outputs.$1.value" -o tsv; }
+   gh variable set AZURE_CLIENT_ID       --body "$(outputs pipelineClientId)"
+   gh variable set AZURE_TENANT_ID       --body "$(outputs tenantId)"
+   gh variable set AZURE_SUBSCRIPTION_ID --body "$(outputs subscriptionId)"
+   ```
+2. **Create the `production` environment**: Settings > Environments > New environment > `production`. No required reviewers (the spec says no approval). Under **Deployment branches and tags**, choose "Selected branches and tags" and add `main`. GitHub would create the environment by itself on the first run, but without that rule; with it, a job on any other branch can't use the environment, so it can't get a token the federated credential trusts.
+3. **Make the GHCR package public after the first push.** The Container App pulls the image without credentials (no `registries` block in Bicep), and a new GHCR package starts private. So the first run on `main` pushes the image and then fails at the update or the `/health` wait, because Azure can't pull it. Then: your GitHub profile > Packages > `portfolio-api` > Package settings > Danger Zone > **Change visibility** > Public. Back on the failed run, press **Re-run failed jobs**. The image holds no secrets (see "API in Docker"), so public is fine.
+4. **Bicep deploy step 5** above: redeploy with the image CI just put on the app, which turns on the liveness probe.
+
+To check it works: the re-run goes green, its Summary shows the image and revision, and `curl -i https://api.ammaarzaki.com/health` answers 200.
+
+#### Which .NET SDK
+
+This section is the one place the SDK rule is explained; `api.yml` and the Dockerfile only point here.
+
+`api/global.json` asks for SDK `10.0.100` with `rollForward: latestFeature`: any .NET 10 SDK from 10.0.100 up, and `dotnet` uses the newest one installed. Your machine, CI and the image all read the same file, but only CI and the image end up on the same SDK:
+
+- **CI**: `actions/setup-dotnet` with `global-json-file`. For `latestFeature` it doesn't install exactly 10.0.100: it reads the rule as "the newest 10.0 SDK" and installs that. The version is on the run's Summary.
+- **The image**: `mcr.microsoft.com/dotnet/sdk:10.0` carries the newest 10.0 SDK too (Microsoft moves the `10.0` tag to each new release). The Dockerfile copies `global.json` into the build stage, so the image follows the rule as well. So CI tests on the SDK the image compiles with.
+- **Locally**, whatever 10.0 SDK you have installed, which may be older than CI's. That's fine for day-to-day work: the rule only guarantees a .NET 10 SDK. `dotnet --version` (run in `api/`) tells you which one you're on.
+
+**Why not pin one exact version?** It used to be pinned (`10.0.404`), and it clashed with the image: `latestFeature` only rolls forward, so an image with an older feature band couldn't use the file at all, and the Dockerfile had to leave it out.
+
+If CI and the image ever do drift apart (say, the image tag lags a new SDK release by a day), compare the SDK on the run's Summary with `docker run --rm mcr.microsoft.com/dotnet/sdk:10.0 dotnet --version`. If it matters, pin both to the same exact version: the image tag (`sdk:10.0.<patch>`) and `global.json` (that version with `rollForward: latestPatch`).
+
+#### Rollback: redeploy an older SHA
+
+Every image CI has pushed stays in GHCR under its commit SHA, so rolling back is pointing the app at an older one. Find it, either among the app's revisions:
+
+```sh
+az containerapp revision list -g rg-portfolio -n ca-portfolio-api \
+  --query "[].{revision:name, created:properties.createdTime, image:properties.template.containers[0].image}" -o table
+```
+
+or as the full SHA of a good commit on `main` (`git log --format="%H %s" main`). Then:
+
+```sh
+az containerapp update -g rg-portfolio -n ca-portfolio-api \
+  --image ghcr.io/ammaarzaki/portfolio-api:<older full sha>
+curl -i https://api.ammaarzaki.com/health      # 200 once the old image is up
+```
+
+That's a quick fix, not the end: the next push to `main` that touches `api/` deploys `main` again. Revert the bad commit with a PR so `main` matches what's running. The next Bicep deploy must pass the image that's running (see "From then on" above).
 
 ### Infrastructure (`infra/`)
 
@@ -289,6 +381,8 @@ Records then hang off it with `parent: zone`.
 ## Manual checklist
 
 _To be written: the one-off steps that are done by hand (custom domains, ACS domain verification, GHCR visibility, DNS lock, alert test, Search Console, hand accessibility checks)._
+
+- Make the GHCR package `portfolio-api` public after CI's first push, then re-run the failed deploy (see [API deploys](#api-deploys-githubworkflowsapiyml), one-time setup).
 
 ## Editor tip
 
