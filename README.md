@@ -126,6 +126,8 @@ What runs:
 
 Lighthouse CI (`@lhci/cli`, config in `web/lighthouserc.json`) runs mobile Lighthouse three times each on the prerendered home page and the approval-portal Case Study, served by `e2e/static-server.mjs` on port 4281. It fails if Accessibility, Best Practices or SEO scores below 100, or if Largest Contentful Paint passes 2.5 s or Cumulative Layout Shift passes 0.05. A Performance score under 95 only warns. It uses your installed Google Chrome.
 
+**Why these settings?** Port 4281 is its own, not Playwright's 4280: locally Playwright reuses a server already on its port, and Lighthouse starting and stopping its own on a separate port means neither tool can pick up or shut down the other's. Mobile only, because a throttled phone on a slow network is the hardest case; a page that passes there passes on desktop. Each page runs three times with `"aggregationMethod": "pessimistic"`, so every run must meet the thresholds: one lucky run can't hide a slow one. Performance only warns because its score blends timings that swing with the CI machine's CPU load, so a hard limit would fail at random; LCP and CLS are what a visitor actually sees, and they stay steady on a prerendered page, so those fail. It uses the Chrome already installed (GitHub's runners come with it) rather than downloading another browser.
+
 ```sh
 cd web
 npm run build              # first, as for Playwright
