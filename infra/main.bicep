@@ -60,6 +60,17 @@ param githubOwner string = 'AmmaarZaki'
 @description('GitHub repository name.')
 param githubRepo string = 'portfolio_ammaar_zaki'
 
+// GitHub's OIDC subject names the account and the repo by name *and* by
+// numeric ID (repo:<owner>@<owner id>/<repo>@<repo id>:...). IDs are never
+// reused, so if the account or repo were renamed or deleted and the name taken
+// by someone else, their tokens still wouldn't match. Look them up with:
+//   gh api repos/AmmaarZaki/portfolio_ammaar_zaki --jq '"\(.owner.id) \(.id)"'
+@description('Numeric ID of the GitHub account that owns the repo (part of the OIDC subject).')
+param githubOwnerId string = '25860698'
+
+@description('Numeric ID of the GitHub repository (part of the OIDC subject).')
+param githubRepoId string = '1500486203'
+
 // Pinned to the month of the first deploy (17 Dec 2026). A budget's start
 // date is fixed once it exists: a default that moved with the deploy date
 // (utcNow) would try to shift it forward on every redeploy in a later month.
@@ -442,13 +453,16 @@ resource pipelineIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024
 // was minted for a job in this repo's `production` environment". The workflow
 // gets that token from GitHub and swaps it for an Azure one; no secret is
 // stored anywhere. A run from any other repo, branch or environment is refused.
+// The subject must match GitHub's token character for character, IDs included
+// (see githubOwnerId above): `gh api repos/<owner>/<repo>/actions/oidc/customization/sub`
+// shows the prefix GitHub sends.
 // Portal: Managed Identities > id-portfolio-github > Settings > Federated credentials
 resource pipelineFederatedCredential 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2024-11-30' = {
   parent: pipelineIdentity
   name: 'github-production'
   properties: {
     issuer: 'https://token.actions.githubusercontent.com'
-    subject: 'repo:${githubOwner}/${githubRepo}:environment:production'
+    subject: 'repo:${githubOwner}@${githubOwnerId}/${githubRepo}@${githubRepoId}:environment:production'
     audiences: [
       'api://AzureADTokenExchange'
     ]
