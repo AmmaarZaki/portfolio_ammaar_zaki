@@ -34,6 +34,10 @@ test.describe('Accessibility', () => {
           page,
         }) => {
           await page.goto(path);
+          if (name === 'Case Study') {
+            // It focuses its <h1> once hydrated; wait, so that can't pull focus out of (and close) the dock.
+            await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+          }
           if (theme === 'light') {
             await page.getByRole('button', { name: 'Dark theme' }).click();
             await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');

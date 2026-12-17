@@ -5,15 +5,19 @@ const dock = (page: Page) => page.getByRole('navigation', { name: 'Sections' });
 const capsule = (page: Page) => dock(page).locator('button[aria-expanded]');
 const link = (page: Page, name: string) => dock(page).getByRole('link', { name, exact: true });
 
-/** Waits until the dock is hydrated, by opening and closing it with a click and Escape. */
+/**
+ * Waits until the dock is hydrated, by opening it with keyboard focus and closing it with Escape.
+ * Not with a click: the mouse moving onto the capsule can hover-open the dock first, and then focus
+ * stays outside it, where Escape isn't heard.
+ */
 async function waitForDock(page: Page) {
   await expect(async () => {
-    // A click before hydration can be replayed late and open the dock, which hides the capsule.
-    if ((await capsule(page).getAttribute('aria-expanded')) !== 'true') {
-      await capsule(page).click({ timeout: 1000 });
-    }
+    await capsule(page).blur();
+    await capsule(page).focus({ timeout: 1000 });
     await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
   }).toPass();
+  // Focus moves to the first link, or the last if it came from further down the page.
+  await expect(dock(page).getByRole('link').and(page.locator(':focus'))).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(capsule(page)).toHaveAttribute('aria-expanded', 'false');
   // Move the mouse off the dock, so a later hover() is a fresh pointerenter.
@@ -126,6 +130,8 @@ test.describe('Dock on desktop', () => {
     page,
   }) => {
     await page.goto('/case-studies/approval-portal');
+    // The page focuses its <h1> once it has hydrated; wait, so that does not pull focus out of the dock.
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     await waitForDock(page);
     await expect(capsule(page)).toContainText('Case Study');
 
