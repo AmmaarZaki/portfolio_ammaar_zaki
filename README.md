@@ -122,6 +122,22 @@ What runs:
 
 **Script CSP.** The `Content-Security-Policy` response header deliberately has no `script-src`. Each page gets one from a `<meta>` CSP instead: `script-src 'self'` plus a SHA-256 hash for each inline script (hydration's event replay). Angular's `security.autoCsp` was meant to write this, but Angular 21 refuses it alongside prerendering ("Cannot set both SSR and auto-CSP at the same time"). So `scripts/add-script-csp.mjs` adds the meta after the build, as the `postbuild` npm script. Use `npm run build`, not `ng build` on its own.
 
+### Lighthouse and the bundle budget
+
+Lighthouse CI (`@lhci/cli`, config in `web/lighthouserc.json`) runs mobile Lighthouse three times each on the prerendered home page and the approval-portal Case Study, served by `e2e/static-server.mjs` on port 4281. It fails if Accessibility, Best Practices or SEO scores below 100, or if Largest Contentful Paint passes 2.5 s or Cumulative Layout Shift passes 0.05. A Performance score under 95 only warns. It uses your installed Google Chrome.
+
+**Why these settings?** Port 4281 is its own, not Playwright's 4280: locally Playwright reuses a server already on its port, and Lighthouse starting and stopping its own on a separate port means neither tool can pick up or shut down the other's. Mobile only, because a throttled phone on a slow network is the hardest case; a page that passes there passes on desktop. Each page runs three times with `"aggregationMethod": "pessimistic"`, so every run must meet the thresholds: one lucky run can't hide a slow one. Performance only warns because its score blends timings that swing with the CI machine's CPU load, so a hard limit would fail at random; LCP and CLS are what a visitor actually sees, and they stay steady on a prerendered page, so those fail. It uses the Chrome already installed (GitHub's runners come with it) rather than downloading another browser.
+
+```sh
+cd web
+npm run build              # first, as for Playwright
+npm run test:lighthouse    # lhci autorun: collect, assert, then write reports
+```
+
+The HTML reports land in `web/.lighthouseci/reports/` (gitignored); open one in a browser to see why a score dropped. In CI they're uploaded as the `lighthouse-reports` artifact on every run.
+
+The bundle budget is part of the build itself: `budgets` in `web/angular.json` makes `npm run build` warn when the initial bundle passes 300 kB and fail past 320 kB (raw size, as printed in the build's "Initial total" line).
+
 ## Preview image, favicon and headshot
 
 The link-preview image (`web/public/og-image.png`, 1200×630) is a screenshot of `tools/og-image/og-image.html`, which uses the headshot `web/public/profile.jpg`. The favicon is `web/public/favicon.svg`; `favicon.png` (32 px) and `apple-touch-icon.png` (180 px) are drawn from it. All three PNGs are committed, so the build doesn't need a browser.
@@ -147,7 +163,7 @@ The workflow has four jobs, named `web / changes`, `web / test`, `web / deploy` 
 
 1. **`changes`** looks at which files the PR (or push) touched, using [`dorny/paths-filter`](https://github.com/dorny/paths-filter). If nothing in `web/`, the workflow file, `.nvmrc` or `.editorconfig` changed (an API-only PR, say), the other jobs are skipped.
    **Why not just `paths:` on the trigger?** A workflow that a trigger filter skips never starts, so its checks never report. `web / test` is a required check on `main`, and a PR would wait forever for it. When a job is skipped by `if:` instead, GitHub reports it as "skipped", and a skipped required check counts as a pass.
-2. **`test`** (job name and required check `web / test`) runs, in `web/`: `npm ci` → `npm run lint` (ng lint) → `npm run format:check` (prettier) → `npm test` (Vitest) → `npm run build` (the prerendered build, plus the script CSP) → `npx playwright test` (the browser tests, against `e2e/static-server.mjs` as above). These are the same commands you run locally, so a green run locally should be a green run in CI. If Playwright fails, its HTML report is uploaded as the `playwright-report` artifact: download it from the run's Summary page and open `index.html`. Finally the job uploads the build, `dist/portfolio/browser/`, as the artifact `web-dist`.
+2. **`test`** (job name and required check `web / test`) runs, in `web/`: `npm ci` → `npm run lint` (ng lint) → `npm run format:check` (prettier) → `npm test` (Vitest) → `npm run build` (the prerendered build, plus the script CSP; fails past the 320 kB bundle budget) → `npx playwright test` (the browser tests and axe, against `e2e/static-server.mjs` as above) → `npm run test:lighthouse` (Lighthouse CI, as above). These are the same commands you run locally, so a green run locally should be a green run in CI. If Playwright fails, its HTML report is uploaded as the `playwright-report` artifact: download it from the run's Summary page and open `index.html`. The Lighthouse reports are always uploaded, as `lighthouse-reports`. Finally the job uploads the build, `dist/portfolio/browser/`, as the artifact `web-dist`.
 3. **`deploy`** runs only when `test` passed, and never for a PR being closed. It downloads `web-dist` and gives it to [`Azure/static-web-apps-deploy`](https://github.com/Azure/static-web-apps-deploy) with `skip_app_build: true`.
    **Why the artifact hand-off?** Jobs run on separate, fresh machines, so `deploy` can't see `test`'s files. Uploading the build as an artifact and downloading it in `deploy` means production gets the very files that passed the tests. Without `skip_app_build`, the deploy action would build the app again on Azure's side (with Oryx), and that second build was never tested.
    - A push to `main` deploys to **production**.

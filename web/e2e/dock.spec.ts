@@ -1,28 +1,26 @@
 import { Page } from '@playwright/test';
+import { capsule, dock, openDock, waitForHeadingFocus } from './dock-helpers';
 import { expect, test } from './fixtures';
 
-const dock = (page: Page) => page.getByRole('navigation', { name: 'Sections' });
-const capsule = (page: Page) => dock(page).locator('button[aria-expanded]');
 const link = (page: Page, name: string) => dock(page).getByRole('link', { name, exact: true });
 
-/** Waits until the dock is hydrated, by opening and closing it with a click and Escape. */
+/**
+ * Waits until the dock is hydrated, by opening it with keyboard focus and closing it with Escape.
+ * Not with a click: the mouse moving onto the capsule can hover-open the dock first, and then focus
+ * stays outside it, where Escape isn't heard.
+ */
 async function waitForDock(page: Page) {
   await expect(async () => {
-    await capsule(page).click({ timeout: 1000 });
+    await capsule(page).blur();
+    await capsule(page).focus({ timeout: 1000 });
     await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
   }).toPass();
+  // Focus moves to the first link, or the last if it came from further down the page.
+  await expect(dock(page).getByRole('link').and(page.locator(':focus'))).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(capsule(page)).toHaveAttribute('aria-expanded', 'false');
   // Move the mouse off the dock, so a later hover() is a fresh pointerenter.
   await page.mouse.move(10, 10);
-}
-
-/** Opens the dock with a tap, retrying until it is hydrated. */
-async function tapOpen(page: Page) {
-  await expect(async () => {
-    await capsule(page).tap({ timeout: 1000 });
-    await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
-  }).toPass();
 }
 
 /** The open dock spans the phone's width and its six links sit on one line inside it. */
@@ -121,6 +119,7 @@ test.describe('Dock on desktop', () => {
     page,
   }) => {
     await page.goto('/case-studies/approval-portal');
+    await waitForHeadingFocus(page);
     await waitForDock(page);
     await expect(capsule(page)).toContainText('Case Study');
 
@@ -141,7 +140,7 @@ for (const width of [375, 360]) {
       page,
     }) => {
       await page.goto('/');
-      await tapOpen(page);
+      await openDock(page, 'tap');
 
       await expect(link(page, 'About')).toBeFocused();
       await expectLinksFitOnOneLine(page, width);
@@ -163,7 +162,7 @@ for (const width of [375, 360]) {
       await page.addStyleTag({
         content: 'nav[aria-label="Sections"] a { letter-spacing: 0.15em !important; }',
       });
-      await tapOpen(page);
+      await openDock(page, 'tap');
 
       await expectLinksFitOnOneLine(page, width);
     });
@@ -172,7 +171,7 @@ for (const width of [375, 360]) {
       page,
     }) => {
       await page.goto('/');
-      await tapOpen(page);
+      await openDock(page, 'tap');
 
       await link(page, 'Contact').tap();
 

@@ -1,27 +1,25 @@
 import AxeBuilder from '@axe-core/playwright';
-import { Page } from '@playwright/test';
+import { capsule, dock, openDock, waitForHeadingFocus } from './dock-helpers';
 import { expect, test } from './fixtures';
 
-/** Home, one Case Study and 404, both themes, dock open and closed; 404 has no dock (spec §5). */
+/**
+ * Home, one Case Study and 404, both themes, dock open and closed; 404 has no dock (spec §5).
+ * `focusesHeading`: the page focuses its <h1> once hydrated, so the test waits for that first,
+ * or it could pull focus out of (and close) the dock.
+ */
 const pages = [
-  { name: 'home', path: '/', dockStates: ['closed', 'open'] },
-  { name: 'Case Study', path: '/case-studies/approval-portal', dockStates: ['closed', 'open'] },
-  { name: '404', path: '/no-such-page', dockStates: [null] },
+  { name: 'home', path: '/', dockStates: ['closed', 'open'], focusesHeading: false },
+  {
+    name: 'Case Study',
+    path: '/case-studies/approval-portal',
+    dockStates: ['closed', 'open'],
+    focusesHeading: true,
+  },
+  { name: '404', path: '/no-such-page', dockStates: [null], focusesHeading: false },
 ] as const;
 
-const dock = (page: Page) => page.getByRole('navigation', { name: 'Sections' });
-const capsule = (page: Page) => dock(page).locator('button[aria-expanded]');
-
-/** Opens the dock with a click, retrying until the page has hydrated. */
-async function openDock(page: Page) {
-  await expect(async () => {
-    await capsule(page).click({ timeout: 1000 });
-    await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
-  }).toPass();
-}
-
 test.describe('Accessibility', () => {
-  for (const { name, path, dockStates } of pages) {
+  for (const { name, path, dockStates, focusesHeading } of pages) {
     for (const theme of ['dark', 'light'] as const) {
       for (const dockState of dockStates) {
         const withDock = dockState ? `, dock ${dockState}` : '';
@@ -29,6 +27,7 @@ test.describe('Accessibility', () => {
           page,
         }) => {
           await page.goto(path);
+          if (focusesHeading) await waitForHeadingFocus(page);
           if (theme === 'light') {
             await page.getByRole('button', { name: 'Dark theme' }).click();
             await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
