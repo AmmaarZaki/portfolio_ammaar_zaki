@@ -101,7 +101,8 @@ describe('Case Study page', () => {
     const topBar = page.querySelector('header.top-bar')!;
     const back = topBar.querySelector('a');
     expect(text(back)).toBe('← Back to home');
-    expect(back?.getAttribute('href')).toBe('/');
+    // A direct arrival: Back goes to home at Experience (spec §3.4).
+    expect(back?.getAttribute('href')).toBe('/#experience');
     expect(topBar.querySelector('button[aria-pressed]')).not.toBeNull();
     expect(topBar.textContent).not.toContain('Ammaar Zaki');
   });

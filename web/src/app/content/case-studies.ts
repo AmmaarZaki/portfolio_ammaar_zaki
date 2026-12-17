@@ -52,6 +52,7 @@ export const CASE_STUDY_LABELS = {
   card: 'Case Study',
   read: 'Read case study →',
   backToHome: '← Back to home',
+  back: (title: string) => `← Back: ${title}`,
   next: (title: string) => `Next: ${title} →`,
   titleSuffix: ' · Ammaar Zaki',
 } as const;
