@@ -13,13 +13,14 @@ import { map } from 'rxjs';
 import { CASE_STUDY_LABELS, CaseStudySlug, nextCaseStudy } from '../content/case-studies';
 import { CASE_STUDY_SECTION_HEADINGS, getCaseStudy } from '../content/case-study-bodies';
 import { BackNavigation } from '../shell/back-navigation';
+import { DiagramFigure } from './diagrams/diagram-figure';
 import { FactStrip } from './fact-strip';
 
 /** Lazy-loaded; the route's canMatch guard has already checked the slug (spec §3.1, §3.4). */
 @Component({
   selector: 'app-case-study-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FactStrip, RouterLink],
+  imports: [FactStrip, RouterLink, DiagramFigure],
   template: `
     @let cs = caseStudy();
     <article>
@@ -36,8 +37,9 @@ import { FactStrip } from './fact-strip';
       @for (section of sections(); track section.key) {
         <h2>{{ section.heading }}</h2>
         @if (section.key === 'architecture') {
-          <!-- The diagram (DiagramFigure) replaces this slot in a later ticket. -->
-          <div class="diagram-slot" data-diagram></div>
+          <div class="diagram-slot" data-diagram>
+            <app-diagram-figure [slug]="cs.slug" [alt]="cs.diagramAlt" />
+          </div>
         }
         @for (paragraph of section.paragraphs; track $index) {
           <p>{{ paragraph }}</p>
