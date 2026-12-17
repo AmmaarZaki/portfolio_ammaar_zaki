@@ -50,6 +50,8 @@ public class ContactTests : IClassFixture<WebApplicationFactory<Program>>
         { "name over 100", new { name = new string('a', 101), email = "ada@example.com", message = "Hello" } },
         { "missing email", new { name = "Ada", message = "Hello" } },
         { "invalid email", new { name = "Ada", email = "not-an-email", message = "Hello" } },
+        { "email domain without a dot", new { name = "Ada", email = "ada@localhost", message = "Hello" } },
+        { "email with a display name", new { name = "Ada", email = "Ada <ada@example.com>", message = "Hello" } },
         { "email over 254", new { name = "Ada", email = new string('a', 250) + "@x.io", message = "Hello" } },
         { "company over 100", new { name = "Ada", email = "ada@example.com", company = new string('c', 101), message = "Hello" } },
         { "missing message", new { name = "Ada", email = "ada@example.com" } },

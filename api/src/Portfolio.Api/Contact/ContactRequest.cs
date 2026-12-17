@@ -8,7 +8,7 @@ public sealed class ContactRequest
     [Required, MaxLength(100)]
     public string? Name { get; init; }
 
-    [Required, MaxLength(254), EmailAddress]
+    [Required, MaxLength(254), ValidEmail]
     public string? Email { get; init; }
 
     /// <summary>Optional: missing, null and "" all mean "not given".</summary>
