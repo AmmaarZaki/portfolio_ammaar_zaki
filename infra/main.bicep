@@ -71,6 +71,15 @@ param staticWebAppApexToken string = ''
 var apiHostName = 'api.${domainName}'
 var wwwHostName = 'www.${domainName}'
 
+// The port the API listens on inside its container (ASPNETCORE_HTTP_PORTS in
+// api/Dockerfile). Ingress forwards to it and the liveness probe calls it, so
+// both read this one value.
+var apiPort = 8080
+
+// The Container Apps environment declares a workload profile by name, and the
+// app picks one by the same name; one var keeps the two in step.
+var workloadProfileName = 'Consumption'
+
 // The sample image has no /health endpoint, so the liveness probe would keep
 // restarting it. The probe is added by the first Bicep deploy that passes the
 // real image (CI's `az containerapp update --image` changes the image only).
@@ -139,8 +148,8 @@ resource containerAppsEnvironment 'Microsoft.App/managedEnvironments@2026-07-01'
     // scaled to zero.
     workloadProfiles: [
       {
-        name: 'Consumption'
-        workloadProfileType: 'Consumption'
+        name: workloadProfileName
+        workloadProfileType: 'Consumption' // the kind of profile; the name above is our label for it
       }
     ]
     zoneRedundant: false
@@ -182,7 +191,7 @@ var apiCustomDomains = apiDomainStage == 'none'
           }
         ]
 
-// The liveness probe: Azure calls GET /health on port 8080 and restarts the
+// The liveness probe: Azure calls GET /health on the API's port and restarts the
 // container if it stops answering (spec §4.3).
 var apiProbes = isPlaceholderImage
   ? []
@@ -191,7 +200,7 @@ var apiProbes = isPlaceholderImage
         type: 'Liveness'
         httpGet: {
           path: '/health'
-          port: 8080
+          port: apiPort
         }
       }
     ]
@@ -213,14 +222,14 @@ resource containerApp 'Microsoft.App/containerApps@2026-07-01' = {
   }
   properties: {
     environmentId: containerAppsEnvironment.id
-    workloadProfileName: 'Consumption'
+    workloadProfileName: workloadProfileName
     configuration: {
       // Single revision mode: each deploy replaces the old revision.
       activeRevisionsMode: 'Single'
       // Portal: Container Apps > ca-portfolio-api > Networking > Ingress (and > Custom domains)
       ingress: {
         external: true // reachable from the internet
-        targetPort: 8080 // the port the container listens on (api/Dockerfile)
+        targetPort: apiPort // the port the container listens on
         transport: 'auto'
         allowInsecure: false // plain HTTP is redirected to HTTPS
         customDomains: apiCustomDomains
@@ -253,7 +262,7 @@ resource containerApp 'Microsoft.App/containerApps@2026-07-01' = {
           env: [
             {
               name: 'Email__Endpoint'
-              value: 'https://${communicationService.properties.hostName}'
+              value: acsEndpoint
             }
             {
               name: 'Email__Sender'
@@ -339,6 +348,9 @@ resource communicationService 'Microsoft.Communication/communicationServices@202
     disableLocalAuth: true
   }
 }
+
+// The URL the API sends to. Azure gives the hostname; the API wants a full URL.
+var acsEndpoint = 'https://${communicationService.properties.hostName}'
 
 // ---------------------------------------------------------------------------
 // Permission to send email: a custom role with only what sending needs,
@@ -588,7 +600,7 @@ output apiFqdn string = containerApp.properties.configuration.ingress.fqdn
 output containerAppName string = containerApp.name
 
 @description('ACS endpoint the API uses.')
-output acsEndpoint string = 'https://${communicationService.properties.hostName}'
+output acsEndpoint string = acsEndpoint
 
 @description('Client ID of the pipeline identity: the GitHub variable AZURE_CLIENT_ID (ticket 19). Not a secret.')
 output pipelineClientId string = pipelineIdentity.properties.clientId
