@@ -1,7 +1,11 @@
 # Web CI/CD (spec §7). The README's "Web deploys" section explains each job.
 #
 # changes -> test -> deploy        on every PR and every push to main
-# changes -> close                 when a PR closes (deletes its preview)
+# changes -> close-preview         when a PR closes (deletes its preview)
+#
+# Each job's `name:` is "web / <job>" because a required check (a ruleset)
+# matches the check run's name, which is the job's `name:` alone, without the
+# workflow's. Plain `test` would clash with the API workflow's `test`.
 name: web
 
 on:
@@ -11,7 +15,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    # `closed` is not in the default list; it is what lets `close` delete the preview.
+    # `closed` is not in the default list; it is what lets `close-preview` delete the preview.
     types: [opened, synchronize, reopened, closed]
 
 # Least privilege: jobs only get what they ask for below.
@@ -26,16 +30,27 @@ concurrency:
 
 jobs:
   changes:
-    name: changes
+    name: web / changes
     runs-on: ubuntu-latest
     permissions:
       contents: read # actions/checkout (paths-filter uses git on push)
       pull-requests: read # paths-filter lists a PR's files through the API
     outputs:
       web: ${{ steps.filter.outputs.web }}
+      # Web files changed, and this run may use the deployment token: a push to
+      # main, or a PR from this repo. A fork's PR gets no secrets from GitHub, so
+      # it can't deploy or close a preview, and it isn't allowed to try.
+      can-deploy: >-
+        ${{ steps.filter.outputs.web == 'true' && (
+          github.event_name == 'push' ||
+          github.event.pull_request.head.repo.full_name == github.repository
+        ) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # On a push, paths-filter runs `git fetch` to find the previous tip of
+          # main. That works without the token only because this repo is public;
+          # a private repo would need persist-credentials: true here.
           persist-credentials: false
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
@@ -50,7 +65,7 @@ jobs:
               - '.editorconfig'
 
   test:
-    name: test
+    name: web / test
     needs: changes
     if: needs.changes.outputs.web == 'true' && github.event.action != 'closed'
     runs-on: ubuntu-latest
@@ -99,15 +114,13 @@ jobs:
           retention-days: 7
 
   deploy:
-    name: deploy
+    name: web / deploy
     needs: [changes, test]
-    # Production on a push to main; a preview on a PR from this repo. A fork's PR
-    # gets no secrets from GitHub, so it can't deploy, and it isn't allowed to try.
+    # Production on a push to main; a preview on a PR from this repo. Not when a
+    # PR closes: that's close-preview's job.
     if: >-
-      needs.changes.outputs.web == 'true' && (
-        github.event_name == 'push' ||
-        github.event.pull_request.head.repo.full_name == github.repository
-      )
+      needs.changes.outputs.can-deploy == 'true' &&
+      github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -137,15 +150,13 @@ jobs:
           URL: ${{ steps.deploy.outputs.static_web_app_url }}
         run: echo "Deployed to $URL" >> "$GITHUB_STEP_SUMMARY"
 
-  close:
-    name: close preview
+  close-preview:
+    name: web / close preview
     needs: changes
     # A closed (or merged) PR from this repo that had a preview: delete it. Free allows 3 at once.
     if: >-
-      github.event_name == 'pull_request' &&
       github.event.action == 'closed' &&
-      needs.changes.outputs.web == 'true' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      needs.changes.outputs.can-deploy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
