@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AppShell } from '../app';
 import { routes } from '../app.routes';
+import { CaseStudySlug } from '../content/case-studies';
+import { getCaseStudy } from '../content/case-study-bodies';
 
 describe('Case Study page', () => {
   let fixture: ComponentFixture<AppShell>;
@@ -134,4 +136,74 @@ describe('Case Study page', () => {
     expect(text(page.querySelector('h1'))).toBe('Enterprise work approval portal');
     expect(document.activeElement).toBe(page.querySelector('h1'));
   });
+  it.each([
+    [
+      'course-builder',
+      [
+        'Course',
+        'Lab',
+        'VM type · CPU · RAM · storage',
+        'Lab guide',
+        'one active at a time',
+        'Lab guide pages',
+        'Quiz',
+        'one or more',
+      ],
+    ],
+    [
+      'approval-portal',
+      [
+        'Angular 16 frontend',
+        '.NET 9 API',
+        'SQL Server',
+        'Azure API Management',
+        'MongoDB microservice',
+        'Azure Service Bus',
+        'document edited or approved',
+        'Azure Functions',
+        'Email to stakeholders',
+      ],
+    ],
+    [
+      'safety',
+      [
+        'Angular frontend',
+        'Controllers',
+        'HTTP',
+        'Services',
+        'business rules',
+        'Repositories',
+        'data access',
+        'SQL Server',
+      ],
+    ],
+  ])(
+    'given %s, then Architecture shows a wide and a narrow drawing of its boxes, labelled by the alt text',
+    async (slug, labels) => {
+      const page = await open(`/case-studies/${slug}`);
+
+      const architecture = [...page.querySelectorAll('article h2')].find(
+        (h) => text(h) === 'Architecture',
+      )!;
+      const figure = architecture.nextElementSibling?.querySelector('figure');
+      expect(figure).toBeTruthy();
+      const caption = figure!.querySelector('figcaption')!;
+      expect(caption.classList).toContain('visually-hidden');
+      expect(text(caption)).toBe(getCaseStudy(slug as CaseStudySlug).diagramAlt);
+      expect(caption.id).toBeTruthy();
+
+      const drawings = [...figure!.querySelectorAll('svg[role="img"]')];
+      expect(drawings.map((svg) => svg.getAttribute('viewBox')?.split(' ')[2])).toEqual([
+        '600',
+        '330',
+      ]);
+      for (const svg of drawings) {
+        expect(svg.getAttribute('aria-labelledby')).toBe(caption.id);
+        const words = [...svg.querySelectorAll('text')].map(text).join(' ');
+        for (const label of labels) expect(words).toContain(label);
+      }
+      // The arrowhead lives in one zero-size, hidden SVG shared by both drawings.
+      expect(figure!.querySelectorAll('svg[aria-hidden="true"] marker')).toHaveLength(1);
+    },
+  );
 });

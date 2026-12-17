@@ -5,9 +5,19 @@
  * Dated edits, made by hand (spec §3.7):
  * - After the move (March 2027): badge → "Based in Kuala Lumpur · Open to new roles";
  *   ABOUT.closing → "After several years in the UK, I've moved home to Malaysia and am looking for my
- *   next role in Kuala Lumpur or the Klang Valley, hybrid or remote."
- * - September 2027: "Five years" → "Six years" in the intro.
+ *   next role in Kuala Lumpur or the Klang Valley, hybrid or remote.";
+ *   HOME_META.description: "Relocating to Malaysia, available from March 2027." → "Based in Kuala
+ *   Lumpur and open to new roles."
+ * - September 2027: "Five years" → "Six years" in the intro; "five years" → "six years" in
+ *   HOME_META.description.
  */
+
+/** Home page tab title and link-preview / meta description (spec §3.6). */
+export const HOME_META = {
+  title: 'Ammaar Zaki · Software Engineer',
+  description:
+    'Software engineer with five years building enterprise .NET and Angular web applications in the UK. Relocating to Malaysia, available from March 2027.',
+} as const;
 
 export interface ExternalLink {
   readonly label: string;
