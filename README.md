@@ -184,10 +184,16 @@ The workflow has three jobs, named `api / changes`, `api / test` and `api / depl
 2. **`test`** (job name and required check `api / test`) runs, in `api/`: `dotnet restore` → `dotnet format --verify-no-changes` → `dotnet test`, the same commands as locally. The SDK it used is on the run's Summary page.
 3. **`deploy`** runs only on a push to `main`, after `test` passed, in the GitHub environment `production`. Step by step:
    - **Build** `api/Dockerfile` with the same command as locally (`docker build … api`).
-   - **Push** it as `ghcr.io/ammaarzaki/portfolio-api:<full commit SHA>`. GHCR names must be lowercase, so the workflow lowercases the owner. There is no `latest` tag: each image is named after the commit it was built from, so you can always tell what's running. It signs in to GHCR with `GITHUB_TOKEN`, the token GitHub creates for each run and throws away afterwards; `packages: write` lets it push.
+   - **Push** it as `ghcr.io/ammaarzaki/portfolio-api:<full commit SHA>`. GHCR names must be lowercase, so the workflow lowercases the owner. It signs in to GHCR with `GITHUB_TOKEN`, the token GitHub creates for each run and throws away afterwards; `packages: write` lets it push.
+     **Why no `latest` tag?** Each image is named after the commit it was built from, so you can always tell what's running, and rolling back is naming an older SHA (below).
    - **Sign in to Azure with OIDC** ([`azure/login`](https://github.com/Azure/login)), explained below.
-   - **`az containerapp update --image`**: Container Apps makes a new revision (a numbered version of the app) that is a copy of the current one with only the image changed, and moves the traffic to it once it's ready. The env vars, the recipient secret and the probe carry over.
-   - **Wait for `/health`**: it waits until the new revision is the ready one, then asks `https://api.ammaarzaki.com/health` every 10 seconds until it answers 200, for up to 5 minutes. The app scales to zero when idle, so the first request has to start a replica (a cold start), which can take a while. If it never answers 200, the job fails and you get an email from GitHub. The image, the revision and the URL are on the run's Summary page.
+   - **Add the `containerapp` CLI extension** (`az extension add --name containerapp --upgrade`). The `az containerapp` commands live in an extension, not in the Azure CLI itself.
+     **Why add it by hand?** Otherwise the first `az containerapp` command installs it on the fly, quietly, with whatever version it finds. Adding it as its own step makes that visible in the log.
+   - **`az containerapp update --image`**: Container Apps makes a new revision (a numbered version of the app) that is a copy of the current one with only the image changed, and moves the traffic to it once it's ready. The env vars, the recipient secret and the probe carry over. The revision is named `ca-portfolio-api--gh-<run id>-<attempt>`.
+     **Why name the revision after the run?** A revision is only made when something in it changes. Re-running a failed deploy of the same commit (as in one-time setup step 3) sends the same image, so without a new name Azure might make no new revision and leave the failed one as the latest. The run id and attempt number are new on every run and re-run, so each one gets a fresh revision.
+   - **Wait for `/health`**: it waits until the new revision is the ready one, then asks `https://api.ammaarzaki.com/health` every 10 seconds until it answers 200, for up to 5 minutes. If one `az` call fails on the way (a network blip), it just asks again. If it never answers 200, the job fails and you get an email from GitHub. The image, the revision and the URL are on the run's Summary page.
+     **Why up to 5 minutes?** The app scales to zero when idle, so the first request has to start a replica (a cold start), which can take a while.
+     **Why wait for the revision first?** Until the new revision is ready, the old one still answers, and its 200 would pass for the new image.
 
 #### How the OIDC sign-in works (no Azure secret anywhere)
 
@@ -199,6 +205,8 @@ To change the Container App, the workflow has to sign in to Azure as someone. Th
 4. The Azure token can do only what the identity is allowed to do: **Container Apps Contributor on `ca-portfolio-api`**, nothing else in the subscription. It expires within the hour.
 
 So nothing secret is stored. The workflow needs three IDs to say which identity to sign in as, but they aren't secrets: knowing them gets you nothing without a GitHub token that matches the federated credential. They live in GitHub as **variables**, not secrets, so you can read them in the settings and in the logs.
+
+**If the sign-in fails with "No subscriptions found".** The identity's only role is on the Container App, not on the subscription or the resource group. That's normally enough for `azure/login` to see the subscription, but if Azure is still catching up on a new role assignment (it can take a few minutes) it may not be. Wait and press **Re-run failed jobs**. If it keeps failing, check in the portal that `id-portfolio-github` has Container Apps Contributor on `ca-portfolio-api` (the app > Access control (IAM) > Role assignments), and that `AZURE_SUBSCRIPTION_ID` is the subscription the app is in. Don't fix it with `allow-no-subscriptions: true`: that signs in without a subscription, and the `az containerapp` commands then fail anyway.
 
 #### One-time setup (by hand)
 
