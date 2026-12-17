@@ -56,4 +56,28 @@ test.describe('Case Study pages', () => {
     await expect(page).toHaveURL('/case-studies/course-builder');
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   });
+
+  for (const { width, shown, hidden } of [
+    { width: 1280, shown: 'wide', hidden: 'narrow' },
+    { width: 375, shown: 'narrow', hidden: 'wide' },
+    { width: 360, shown: 'narrow', hidden: 'wide' },
+  ]) {
+    test(`given a ${width} px viewport, then the diagram shows only its ${shown} drawing, named by the alt text`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/case-studies/approval-portal');
+
+      const figure = page.locator('[data-diagram] figure');
+      await expect(figure.locator(`svg.${shown}`)).toBeVisible();
+      await expect(figure.locator(`svg.${hidden}`)).toBeHidden();
+      await expect(figure.getByRole('img')).toHaveAccessibleName(
+        /^The Angular 16 frontend calls a .NET 9 API\./,
+      );
+      const box = await figure.locator(`svg.${shown}`).boundingBox();
+      // Never scaled up past its natural width, and never wider than the page.
+      expect(box!.width).toBeLessThanOrEqual(shown === 'wide' ? 600 : 400);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    });
+  }
 });
