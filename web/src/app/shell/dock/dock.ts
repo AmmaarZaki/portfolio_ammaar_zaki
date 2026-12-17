@@ -30,7 +30,10 @@ type OpenedBy = 'hover' | 'click' | 'focus';
 @Component({
   selector: 'app-dock',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:pointerdown)': 'onDocumentPointerDown($event)' },
+  host: {
+    '(document:pointerdown)': 'onDocumentPointerDown($event)',
+    '(keydown.escape)': 'onEscape()',
+  },
   template: `
     <nav
       class="dock"
@@ -40,7 +43,6 @@ type OpenedBy = 'hover' | 'click' | 'focus';
       (pointerleave)="onPointerLeave()"
       (focusin)="onFocusIn($event)"
       (focusout)="onFocusOut($event)"
-      (keydown.escape)="onEscape()"
     >
       <button
         class="capsule"
