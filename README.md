@@ -146,7 +146,13 @@ All production Azure resources are in Bicep. You deploy them by hand from your m
 
 Each resource has a `// Portal:` comment with its path in portal.azure.com.
 
-You need the Azure CLI (`az`, which includes Bicep) and an account that can create role definitions and role assignments (Owner on the subscription). Sign in with `az login`, then pick the "Web Portfolio" subscription.
+You need the Azure CLI (`az`, which includes Bicep) and an account that can create role definitions and role assignments (Owner on the subscription). Sign in with `az login`, then pick the "Web Portfolio" subscription. If the tenant requires MFA and `az login` finds no subscriptions, sign in to the tenant directly: `az login --tenant <tenant-id>`.
+
+`main.bicep` deploys *into* `rg-portfolio`, so the group has to exist first. Create it once, before the first deploy:
+
+```sh
+az group create --name rg-portfolio --location southeastasia
+```
 
 Some steps have to wait for DNS or a portal click, so the first setup takes three deploys. Each deploy goes in two stages: run `what-if` first, read what it would change, then run `create` with the same parameters.
 
