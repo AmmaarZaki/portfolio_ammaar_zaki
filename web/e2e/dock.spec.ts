@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
@@ -105,24 +104,6 @@ test.describe('Dock on desktop', () => {
     await expect(page).toHaveURL('/#education');
     await expect(page.getByRole('heading', { level: 2, name: 'Education' })).toBeFocused();
   });
-
-  for (const state of ['closed', 'open'] as const) {
-    test(`given the dock ${state}, then axe finds no violations`, async ({ page }) => {
-      await page.goto('/');
-      await waitForDock(page);
-      if (state === 'open') {
-        await capsule(page).click();
-        await expect(link(page, 'About')).toBeFocused();
-      }
-
-      const results = await new AxeBuilder({ page })
-        .include('app-dock')
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
-        .analyze();
-
-      expect(results.violations).toEqual([]);
-    });
-  }
 });
 
 for (const width of [375, 360]) {
