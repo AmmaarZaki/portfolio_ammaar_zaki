@@ -1,0 +1,24 @@
+# The build context is api/. The Dockerfile only COPYs the API project; this list is defence in depth,
+# so nothing listed here (build output, secrets) can reach Docker even if a COPY line is widened later.
+
+# Local build output: the build stage compiles its own, and stale Windows bin/obj would clash with it
+**/bin/
+**/obj/
+
+# Tests are run by CI, not shipped
+tests/
+
+# Local secrets and machine settings: the image holds no secrets (spec §4.6); Azure supplies settings as env vars
+**/.env
+**/.env.*
+**/*.pfx
+**/secrets.json
+**/*.user
+
+# Editor, test-run and Docker files: not needed inside the image
+**/.vs/
+**/.vscode/
+**/.idea/
+**/TestResults/
+Dockerfile
+.dockerignore
