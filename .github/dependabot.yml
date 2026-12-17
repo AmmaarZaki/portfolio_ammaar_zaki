@@ -1,0 +1,72 @@
+# Dependabot version updates (spec §7). The README's "Dependency updates"
+# section explains each choice.
+#
+# Once a week, one PR per ecosystem bumps everything in it at once (the group
+# `all`). The PR runs `web / test` and `api / test` like any other, so a bump
+# that breaks something shows up red and isn't merged.
+#
+# GitHub only reads this file from the default branch (main).
+version: 2
+
+updates:
+  # web/package.json and web/package-lock.json.
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
+    ignore:
+      # Angular majors go through `ng update`, which also rewrites code; a
+      # plain version bump would leave that out. TypeScript's version is set by
+      # Angular, so it moves with it.
+      - dependency-name: "@angular/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "angular-eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # @types/node follows the Node version in .nvmrc, not the newest Node.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # The two projects in api/Portfolio.Api.slnx.
+  - package-ecosystem: nuget
+    directory: /api
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
+    ignore:
+      # ASP.NET Core packages share .NET's major version (10.x for net10.0).
+      # A new major needs a new .NET: TargetFramework, global.json and the
+      # Dockerfile's images, moved together by hand.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+
+  # Every `uses:` in .github/workflows/. The actions are pinned to a commit SHA
+  # with the version as a comment; Dependabot updates both.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
+
+  # The two base images in api/Dockerfile (sdk:10.0, aspnet:10.0-noble-chiseled).
+  - package-ecosystem: docker
+    directory: /api
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
+    ignore:
+      # 10.0 -> 11.0 is a new .NET, as for the NuGet packages above. And
+      # `api / test` doesn't build the image, so a broken bump here would only
+      # show up at the deploy on main.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

@@ -40,10 +40,16 @@ jobs:
       # Web files changed, and this run may use the deployment token: a push to
       # main, or a PR from this repo. A fork's PR gets no secrets from GitHub, so
       # it can't deploy or close a preview, and it isn't allowed to try.
+      # Dependabot's PRs are in this repo, but GitHub runs them like a fork's
+      # (no secrets, read-only GITHUB_TOKEN), so they get no preview either.
+      # `web / test` still runs on them. Checked on the PR's author, not the run's
+      # actor, so closing a Dependabot PR doesn't look for a preview it never had.
       can-deploy: >-
         ${{ steps.filter.outputs.web == 'true' && (
-          github.event_name == 'push' ||
-          github.event.pull_request.head.repo.full_name == github.repository
+          github.event_name == 'push' || (
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.event.pull_request.user.login != 'dependabot[bot]'
+          )
         ) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
