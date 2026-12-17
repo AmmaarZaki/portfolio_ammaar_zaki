@@ -17,6 +17,33 @@ async function waitForDock(page: Page) {
   await page.mouse.move(10, 10);
 }
 
+/** Opens the dock with a tap, retrying until it is hydrated. */
+async function tapOpen(page: Page) {
+  await expect(async () => {
+    await capsule(page).tap({ timeout: 1000 });
+    await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
+  }).toPass();
+}
+
+/** The open dock spans the phone's width and its six links sit on one line inside it. */
+async function expectLinksFitOnOneLine(page: Page, width: number) {
+  const nav = (await dock(page).boundingBox())!;
+  expect(nav.x).toBeGreaterThanOrEqual(0);
+  expect(nav.x + nav.width).toBeLessThanOrEqual(width);
+  expect(nav.width).toBeGreaterThan(width - 20);
+  const boxes = await dock(page)
+    .getByRole('link')
+    .evaluateAll((links) => links.map((a) => a.getBoundingClientRect()));
+  expect(boxes).toHaveLength(6);
+  for (const box of boxes) {
+    expect(box.top).toBe(boxes[0].top);
+    expect(box.left).toBeGreaterThanOrEqual(nav.x);
+    expect(box.right).toBeLessThanOrEqual(nav.x + nav.width);
+  }
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(scrollWidth).toBeLessThanOrEqual(width);
+}
+
 test.describe('Dock on desktop', () => {
   test('given the home page, then the closed capsule shows the current section', async ({
     page,
@@ -114,25 +141,10 @@ for (const width of [375, 360]) {
       page,
     }) => {
       await page.goto('/');
-      await expect(async () => {
-        await capsule(page).tap({ timeout: 1000 });
-        await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
-      }).toPass();
+      await tapOpen(page);
 
       await expect(link(page, 'About')).toBeFocused();
-      const nav = (await dock(page).boundingBox())!;
-      expect(nav.x).toBeGreaterThanOrEqual(0);
-      expect(nav.x + nav.width).toBeLessThanOrEqual(width);
-      expect(nav.width).toBeGreaterThan(width - 20);
-      const heights = await dock(page)
-        .getByRole('link')
-        .evaluateAll((links) => links.map((a) => a.getBoundingClientRect()));
-      for (const box of heights) {
-        expect(box.top).toBe(heights[0].top);
-        expect(box.right).toBeLessThanOrEqual(nav.x + nav.width);
-      }
-      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-      expect(scrollWidth).toBeLessThanOrEqual(width);
+      await expectLinksFitOnOneLine(page, width);
 
       await page.waitForTimeout(1000);
       await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true');
@@ -141,14 +153,26 @@ for (const width of [375, 360]) {
       await expect(capsule(page)).toHaveAttribute('aria-expanded', 'false');
     });
 
+    // The site uses the system font stack, so the labels' width depends on the phone's fonts
+    // (Linux and Android fall back to wider fonts than Segoe UI). Letter spacing widens the
+    // text the same way on every OS, so this goes red wherever the dock doesn't adapt.
+    test('given a system font wider than Segoe UI, when the capsule is tapped, then the six links still fit on one line', async ({
+      page,
+    }) => {
+      await page.goto('/');
+      await page.addStyleTag({
+        content: 'nav[aria-label="Sections"] a { letter-spacing: 0.15em !important; }',
+      });
+      await tapOpen(page);
+
+      await expectLinksFitOnOneLine(page, width);
+    });
+
     test('when a link is tapped, then its section heading is focused and the dock closes', async ({
       page,
     }) => {
       await page.goto('/');
-      await expect(async () => {
-        await capsule(page).tap({ timeout: 1000 });
-        await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
-      }).toPass();
+      await tapOpen(page);
 
       await link(page, 'Contact').tap();
 

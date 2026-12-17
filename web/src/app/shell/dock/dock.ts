@@ -21,6 +21,8 @@ import { scrollToHeading } from '../../shared/scroll-to-heading';
 const HERO_HEADING_ID = 'main-heading';
 /** How long a hover-opened dock stays open after the mouse leaves. */
 const HOVER_CLOSE_MS = 700;
+/** The smallest the open links' text and padding shrink to (as a share of their CSS size) to fit. */
+const MIN_FIT = 0.75;
 
 type OpenedBy = 'hover' | 'click' | 'focus';
 
@@ -34,6 +36,7 @@ type OpenedBy = 'hover' | 'click' | 'focus';
   host: {
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
     '(keydown.escape)': 'onEscape()',
+    '(window:resize)': 'onResize()',
   },
   template: `
     <nav
@@ -116,11 +119,12 @@ type OpenedBy = 'hover' | 'click' | 'focus';
       display: none;
     }
 
+    /* --fit is set by fitLinks() when the system font is too wide for the links to fit. */
     a {
-      padding: 0.55rem 1rem;
+      padding: 0.55rem calc(1rem * var(--fit, 1));
       border-radius: 999px;
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: calc(0.9rem * var(--fit, 1));
       font-weight: 600;
       white-space: nowrap;
       transition: color 0.15s;
@@ -147,8 +151,8 @@ type OpenedBy = 'hover' | 'click' | 'focus';
       }
 
       a {
-        padding: 0.5rem clamp(0.3rem, 1.1vw, 0.45rem);
-        font-size: clamp(0.68rem, 3.1vw, 0.78rem);
+        padding: 0.5rem calc(clamp(0.3rem, 1.1vw, 0.45rem) * var(--fit, 1));
+        font-size: calc(clamp(0.68rem, 3.1vw, 0.78rem) * var(--fit, 1));
       }
     }
   `,
@@ -294,10 +298,33 @@ export class Dock {
     }
   }
 
+  protected onResize(): void {
+    if (this.open()) this.fitLinks();
+  }
+
   private setOpen(open: boolean, by: OpenedBy | null = null): void {
     clearTimeout(this.closeTimer);
     this.openedBy = open ? by : null;
     this.open.set(open);
+    if (open) afterNextRender(() => this.fitLinks(), { injector: this.injector });
+  }
+
+  /**
+   * The site uses the system font stack, so how wide the six labels are depends on the visitor's
+   * fonts (Linux and Android fall back to wider ones than Segoe UI). If the open links overflow the
+   * dock, shrink their text and padding together until they fit, down to MIN_FIT.
+   */
+  private fitLinks(): void {
+    const nav = this.nav();
+    nav.style.removeProperty('--fit');
+    if (nav.scrollWidth <= nav.clientWidth) return;
+    // Text width scales with font size, so start from the overflow ratio, then step down to absorb rounding.
+    let fit = Math.max(MIN_FIT, Math.floor((nav.clientWidth / nav.scrollWidth) * 100) / 100);
+    nav.style.setProperty('--fit', String(fit));
+    while (nav.scrollWidth > nav.clientWidth && fit > MIN_FIT) {
+      fit = Math.max(MIN_FIT, Math.round((fit - 0.01) * 100) / 100);
+      nav.style.setProperty('--fit', String(fit));
+    }
   }
 
   /** Scrolls to a section and focuses its heading; About goes to the top and focuses the hero <h1>. */

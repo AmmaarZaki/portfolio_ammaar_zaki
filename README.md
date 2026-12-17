@@ -137,6 +137,43 @@ Link-preview sites cache images, so an existing share may show the old one for a
 
 ## Deploys and infrastructure
 
+### Web deploys (`.github/workflows/web.yml`)
+
+The site deploys itself. On every pull request and every push to `main`, GitHub Actions runs the workflow `web`, which tests the site and then ships the exact files it tested to the Static Web App `swa-portfolio`. A merge to `main` goes to production at ammaarzaki.com. A PR goes to its own preview site. Nothing is deployed by hand.
+
+The workflow has four jobs, named `web / changes`, `web / test`, `web / deploy` and `web / close preview`.
+
+**Why `web / ` in every job name?** A required check is matched by its check run's name, and a check run takes its name from the job's `name:` alone, not from the workflow. A job called just `test` would clash with the API workflow's `test` (ticket 19), so each job carries the `web / ` prefix itself. When the `main` ruleset is set up (ticket 21), it must require `web / test`, spelled exactly like that.
+
+1. **`changes`** looks at which files the PR (or push) touched, using [`dorny/paths-filter`](https://github.com/dorny/paths-filter). If nothing in `web/`, the workflow file, `.nvmrc` or `.editorconfig` changed (an API-only PR, say), the other jobs are skipped.
+   **Why not just `paths:` on the trigger?** A workflow that a trigger filter skips never starts, so its checks never report. `web / test` is a required check on `main`, and a PR would wait forever for it. When a job is skipped by `if:` instead, GitHub reports it as "skipped", and a skipped required check counts as a pass.
+2. **`test`** (job name and required check `web / test`) runs, in `web/`: `npm ci` → `npm run lint` (ng lint) → `npm run format:check` (prettier) → `npm test` (Vitest) → `npm run build` (the prerendered build, plus the script CSP) → `npx playwright test` (the browser tests, against `e2e/static-server.mjs` as above). These are the same commands you run locally, so a green run locally should be a green run in CI. If Playwright fails, its HTML report is uploaded as the `playwright-report` artifact: download it from the run's Summary page and open `index.html`. Finally the job uploads the build, `dist/portfolio/browser/`, as the artifact `web-dist`.
+3. **`deploy`** runs only when `test` passed, and never for a PR being closed. It downloads `web-dist` and gives it to [`Azure/static-web-apps-deploy`](https://github.com/Azure/static-web-apps-deploy) with `skip_app_build: true`.
+   **Why the artifact hand-off?** Jobs run on separate, fresh machines, so `deploy` can't see `test`'s files. Uploading the build as an artifact and downloading it in `deploy` means production gets the very files that passed the tests. Without `skip_app_build`, the deploy action would build the app again on Azure's side (with Oryx), and that second build was never tested.
+   - A push to `main` deploys to **production**.
+   - A PR deploys to a **preview environment**: a separate copy of the site at its own address, `https://<name>-<PR number>.<region>.azurestaticapps.net`, so you can click through the change before merging. Each push to the PR updates the same preview, and the deploy action comments its address on the PR (that's why the job has `pull-requests: write`). The address is also in the run's Summary.
+4. **`close-preview`** runs when a PR is closed or merged and deletes its preview. The Free plan allows 3 previews at a time, so they must not pile up. (If a PR changes `web/` and later reverts every `web/` change before closing, this job skips and the preview stays: delete it in the portal under Static Web Apps > `swa-portfolio` > Environments.)
+
+**PRs from forks get no preview.** GitHub doesn't give secrets to workflows run for a fork's PR, because anyone can open one and the code in it could print the secret. Without the token, a deploy would fail, so `deploy` and `close-preview` only run when the PR's branch is in this repo (the `changes` job works this out once, as its `can-deploy` output). The fork's PR is still tested.
+
+**Pinned actions.** Each `uses:` names a full commit SHA, with the version as a comment (`actions/checkout@3d3c42e… # v7.0.1`). A tag like `v7` can be moved to different code later; a SHA can't. To update one, look up the new release's commit SHA and change both the SHA and the comment (Dependabot can do this once it's set up).
+
+**A new push cancels the old run** of the same PR (`concurrency`). Runs on `main` are never cancelled, so a production deploy always finishes.
+
+#### The deployment token (the repo's only secret)
+
+The deploy action signs in to the Static Web App with its deployment token, stored as the repository secret **`AZURE_STATIC_WEB_APPS_API_TOKEN`**. It's the only secret in the repo. The API's workflow (ticket 19) signs in with OIDC and needs none. Anyone with the token can replace the site, so it never goes in a file. The Bicep template leaves out `repositoryUrl`, so Azure never adds it to GitHub for you. To add it, once, after the first infra deploy:
+
+1. Get the token, either in the portal at Static Web Apps > `swa-portfolio` > Overview > **Manage deployment token** > Copy, or from the CLI:
+   ```sh
+   az staticwebapp secrets list --name swa-portfolio --resource-group rg-portfolio --query "properties.apiKey" -o tsv
+   ```
+2. In GitHub: the repo > Settings > Secrets and variables > Actions > **New repository secret**. Name: `AZURE_STATIC_WEB_APPS_API_TOKEN`; value: the token.
+
+If the token ever leaks, reset it (Manage deployment token > **Reset token**), so the old one no longer works, then put the new one in the secret (the pen icon next to it > Update secret).
+
+To check the workflow works, open a PR that touches `web/`: `web / test` and `web / deploy` should go green, and the PR should get a comment with a working preview address. Merge it, and the run on `main` should deploy to production.
+
 ### Infrastructure (`infra/`)
 
 All production Azure resources are in Bicep. You deploy them by hand from your machine; CI never creates resources.
