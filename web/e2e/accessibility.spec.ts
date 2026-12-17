@@ -12,10 +12,15 @@ const pages = [
 const dock = (page: Page) => page.getByRole('navigation', { name: 'Sections' });
 const capsule = (page: Page) => dock(page).locator('button[aria-expanded]');
 
-/** Opens the dock with a click, retrying until the page has hydrated. */
+/**
+ * Opens the dock with a click, retrying until the page has hydrated. A click before hydration can
+ * be replayed late and open the dock, which hides the capsule, so only click while it is closed.
+ */
 async function openDock(page: Page) {
   await expect(async () => {
-    await capsule(page).click({ timeout: 1000 });
+    if ((await capsule(page).getAttribute('aria-expanded')) !== 'true') {
+      await capsule(page).click({ timeout: 1000 });
+    }
     await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
   }).toPass();
 }

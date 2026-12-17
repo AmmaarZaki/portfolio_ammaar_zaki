@@ -8,7 +8,10 @@ const link = (page: Page, name: string) => dock(page).getByRole('link', { name, 
 /** Waits until the dock is hydrated, by opening and closing it with a click and Escape. */
 async function waitForDock(page: Page) {
   await expect(async () => {
-    await capsule(page).click({ timeout: 1000 });
+    // A click before hydration can be replayed late and open the dock, which hides the capsule.
+    if ((await capsule(page).getAttribute('aria-expanded')) !== 'true') {
+      await capsule(page).click({ timeout: 1000 });
+    }
     await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
   }).toPass();
   await page.keyboard.press('Escape');
@@ -20,7 +23,9 @@ async function waitForDock(page: Page) {
 /** Opens the dock with a tap, retrying until it is hydrated. */
 async function tapOpen(page: Page) {
   await expect(async () => {
-    await capsule(page).tap({ timeout: 1000 });
+    if ((await capsule(page).getAttribute('aria-expanded')) !== 'true') {
+      await capsule(page).tap({ timeout: 1000 });
+    }
     await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
   }).toPass();
 }
