@@ -78,9 +78,9 @@ var isPlaceholderImage = startsWith(apiImage, 'mcr.microsoft.com/')
 
 // ---------------------------------------------------------------------------
 // Static Web App: hosts the prerendered Angular site.
-// Portal: Static Web Apps > swa-portfolio
 // ---------------------------------------------------------------------------
 
+// Portal: Static Web Apps > swa-portfolio
 resource staticWebApp 'Microsoft.Web/staticSites@2025-03-01' = {
   name: 'swa-portfolio'
   location: staticWebAppLocation
@@ -122,9 +122,9 @@ resource wwwDomain 'Microsoft.Web/staticSites/customDomains@2025-03-01' = {
 
 // ---------------------------------------------------------------------------
 // Container Apps environment: the shared "cluster" the API runs in.
-// Portal: Container Apps Environments > cae-portfolio
 // ---------------------------------------------------------------------------
 
+// Portal: Container Apps Environments > cae-portfolio
 resource containerAppsEnvironment 'Microsoft.App/managedEnvironments@2026-07-01' = {
   name: 'cae-portfolio'
   location: location
@@ -198,9 +198,9 @@ var apiProbes = isPlaceholderImage
 
 // ---------------------------------------------------------------------------
 // Container App: the contact API.
-// Portal: Container Apps > ca-portfolio-api
 // ---------------------------------------------------------------------------
 
+// Portal: Container Apps > ca-portfolio-api
 resource containerApp 'Microsoft.App/containerApps@2026-07-01' = {
   name: 'ca-portfolio-api'
   location: location
@@ -428,9 +428,9 @@ resource pipelineFederatedCredential 'Microsoft.ManagedIdentity/userAssignedIden
 // The pipeline's only permission: the built-in Container Apps Contributor
 // role on the one Container App, enough for `az containerapp update --image`.
 // It can't touch anything else in the subscription.
-// Portal: Container Apps > ca-portfolio-api > Access control (IAM) > Role assignments
 var containerAppsContributorRoleId = '358470bc-b998-42bd-ab17-a7e34c199c0f'
 
+// Portal: Container Apps > ca-portfolio-api > Access control (IAM) > Role assignments
 resource pipelineAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(containerApp.id, pipelineIdentity.id, containerAppsContributorRoleId)
   scope: containerApp
@@ -555,6 +555,9 @@ resource api5xxAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
 // runs the module there; inside it the zone is `existing` (read, not created).
 // ---------------------------------------------------------------------------
 
+// A module is not an Azure resource; it shows up as a nested deployment in the
+// group it runs in. Each record has its own Portal: line in modules/dns.bicep.
+// Portal: Resource groups > rg-portfolio-dns > Settings > Deployments > dns-records
 module dns 'modules/dns.bicep' = {
   name: 'dns-records'
   scope: resourceGroup(dnsResourceGroupName)

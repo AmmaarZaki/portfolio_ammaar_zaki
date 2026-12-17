@@ -12,7 +12,8 @@
 //   by the portal's "Custom domain on Azure DNS" (spec §8.2).
 // - Any MX record: the domain sends mail but never receives it.
 //
-// Portal for every record below: DNS zones > ammaarzaki.com > DNS Management > Recordsets
+// Each record's "Portal:" line names it as the Recordsets list shows it:
+// name, then type. "@" is the apex (ammaarzaki.com itself).
 
 @description('The existing zone\'s name.')
 param zoneName string
@@ -49,6 +50,7 @@ var ttl = 3600
 
 // `existing` = "this zone is already there; look it up, don't create or
 // change it". The records below are its children (`parent: zone`).
+// Portal: DNS zones > ammaarzaki.com
 resource zone 'Microsoft.Network/dnsZones@2018-05-01' existing = {
   name: zoneName
 }
@@ -59,6 +61,7 @@ resource zone 'Microsoft.Network/dnsZones@2018-05-01' existing = {
 
 // Points `api` straight at the app's generated hostname. The managed
 // certificate needs a direct CNAME (no hop through another name).
+// Portal: DNS zones > ammaarzaki.com > DNS Management > Recordsets > api (CNAME)
 resource apiCname 'Microsoft.Network/dnsZones/CNAME@2018-05-01' = {
   parent: zone
   name: 'api'
@@ -71,6 +74,7 @@ resource apiCname 'Microsoft.Network/dnsZones/CNAME@2018-05-01' = {
 }
 
 // Proves to Container Apps that we own `api.ammaarzaki.com`.
+// Portal: DNS zones > ammaarzaki.com > DNS Management > Recordsets > asuid.api (TXT)
 resource apiVerification 'Microsoft.Network/dnsZones/TXT@2018-05-01' = {
   parent: zone
   name: 'asuid.api'
@@ -90,6 +94,8 @@ resource apiVerification 'Microsoft.Network/dnsZones/TXT@2018-05-01' = {
 // Web: www.ammaarzaki.com -> the Static Web App (which redirects it to the apex).
 // ---------------------------------------------------------------------------
 
+// Points `www` at the Static Web App's default hostname.
+// Portal: DNS zones > ammaarzaki.com > DNS Management > Recordsets > www (CNAME)
 resource wwwCname 'Microsoft.Network/dnsZones/CNAME@2018-05-01' = {
   parent: zone
   name: 'www'
@@ -118,6 +124,7 @@ var apexTxtValues = filter(
   txt => !empty(txt)
 )
 
+// Portal: DNS zones > ammaarzaki.com > DNS Management > Recordsets > @ (TXT)
 resource apexTxt 'Microsoft.Network/dnsZones/TXT@2018-05-01' = {
   parent: zone
   name: '@'
@@ -141,6 +148,7 @@ resource apexTxt 'Microsoft.Network/dnsZones/TXT@2018-05-01' = {
 // DKIM: two CNAMEs that let receivers fetch ACS's public signing keys, so they
 // can check each email was really signed for ammaarzaki.com. The names are the
 // ones ACS asks for at the root of the zone; the targets come from ACS.
+// Portal: DNS zones > ammaarzaki.com > DNS Management > Recordsets > selector1-azurecomm-prod-net._domainkey (CNAME)
 resource dkim1 'Microsoft.Network/dnsZones/CNAME@2018-05-01' = {
   parent: zone
   name: 'selector1-azurecomm-prod-net._domainkey'
@@ -152,6 +160,7 @@ resource dkim1 'Microsoft.Network/dnsZones/CNAME@2018-05-01' = {
   }
 }
 
+// Portal: DNS zones > ammaarzaki.com > DNS Management > Recordsets > selector2-azurecomm-prod-net._domainkey (CNAME)
 resource dkim2 'Microsoft.Network/dnsZones/CNAME@2018-05-01' = {
   parent: zone
   name: 'selector2-azurecomm-prod-net._domainkey'
@@ -165,6 +174,7 @@ resource dkim2 'Microsoft.Network/dnsZones/CNAME@2018-05-01' = {
 
 // DMARC: tells receivers what to do with mail that fails SPF/DKIM. `p=none` =
 // "deliver it anyway, just monitor", the safe starting policy (spec §8.2).
+// Portal: DNS zones > ammaarzaki.com > DNS Management > Recordsets > _dmarc (TXT)
 resource dmarc 'Microsoft.Network/dnsZones/TXT@2018-05-01' = {
   parent: zone
   name: '_dmarc'
