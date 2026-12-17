@@ -121,6 +121,12 @@ resource wwwCname 'Microsoft.Network/dnsZones/CNAME@2018-05-01' = {
 // so every TXT value that lives at the apex has to be listed here together:
 // ACS domain ownership, SPF, and (when given) Search Console and the Static
 // Web App token. Anything at `@` not listed here is removed on the next deploy.
+//
+// Watch out for the Static Web App token: the portal's "Custom domain on Azure
+// DNS" adds it to this set by hand, outside Bicep. A deploy without
+// `staticWebAppApexToken` therefore wipes it, and the site can lose its apex
+// domain. After binding the apex, copy the token into that parameter and pass
+// it on every deploy (README, deploy step 2).
 // ---------------------------------------------------------------------------
 
 var apexTxtValues = filter(
@@ -133,6 +139,9 @@ var apexTxtValues = filter(
   txt => !empty(txt)
 )
 
+// Bicep owns this whole set: a deploy replaces it with exactly the values
+// above, so a portal-added Static Web App token survives only if it was passed
+// in as `staticWebAppApexToken`.
 // Portal: DNS zones > ammaarzaki.com > DNS Management > Recordsets > @ (TXT)
 resource apexTxt 'Microsoft.Network/dnsZones/TXT@2018-05-01' = {
   parent: zone

@@ -73,7 +73,9 @@ param budgetStartDate string = utcNow('yyyy-MM-01')
 @description('Google Search Console TXT value, e.g. "google-site-verification=...". Leave empty until Search Console gives you one.')
 param searchConsoleVerification string = ''
 
-@description('The Static Web App\'s apex TXT token, if the portal\'s "Custom domain on Azure DNS" put one at @. Pass it so a redeploy keeps it in the apex TXT record set; empty leaves it out.')
+// Bicep owns the whole `@` TXT record set (see modules/dns.bicep), so leaving
+// this empty after the apex is bound deletes the portal's token on the deploy.
+@description('The Static Web App\'s apex TXT token, if the portal\'s "Custom domain on Azure DNS" put one at @. Once it exists, pass it on every deploy: empty leaves it out of the @ TXT record set, which deletes it.')
 param staticWebAppApexToken string = ''
 
 // ---------------------------------------------------------------------------
