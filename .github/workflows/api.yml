@@ -96,7 +96,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # The federated credential in Bicep trusts only tokens for this environment
-    # (subject repo:<owner>/<repo>:environment:production). No approval rule.
+    # (subject repo:<owner>@<owner id>/<repo>@<repo id>:environment:production).
+    # No approval rule.
     environment:
       name: production
       url: ${{ env.HEALTH_URL }}
