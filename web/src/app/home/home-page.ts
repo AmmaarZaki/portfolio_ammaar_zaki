@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { HOME_META } from '../content/site';
+import { PageMeta } from '../shared/page-meta';
 import { About } from './about/about';
 import { Contact } from './contact/contact';
 import { Education } from './education/education';
@@ -28,4 +30,11 @@ import { Skills } from './skills/skills';
     }
   `,
 })
-export class HomePage {}
+export class HomePage {
+  constructor() {
+    // Link-preview tags and canonical, written into the prerendered HTML (spec §3.6).
+    const pageMeta = inject(PageMeta);
+    pageMeta.set({ path: '/', ...HOME_META });
+    inject(DestroyRef).onDestroy(() => pageMeta.clear());
+  }
+}

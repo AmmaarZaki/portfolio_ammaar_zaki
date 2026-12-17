@@ -6,6 +6,7 @@ import {
   isCaseStudySlug,
 } from './content/case-studies';
 import { NOT_FOUND } from './content/not-found';
+import { HOME_META } from './content/site';
 
 /**
  * Route data read by the shell: `dock: false` leaves the Dock out (spec §3.1);
@@ -35,7 +36,7 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('./home/home-page').then((m) => m.HomePage),
-    title: 'Ammaar Zaki · Software Engineer',
+    title: HOME_META.title,
   },
   {
     path: 'case-studies/:slug',

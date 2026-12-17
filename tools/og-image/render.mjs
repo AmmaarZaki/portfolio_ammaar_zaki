@@ -1,0 +1,47 @@
+// Writes the link-preview image and the PNG icons into web/public (spec §3.6):
+//   og-image.png (1200×630) from og-image.html, and favicon.png (32 px) and
+//   apple-touch-icon.png (180 px) from web/public/favicon.svg.
+// Run from the repo root after `npm ci` in web/:  node tools/og-image/render.mjs
+// Commit the three PNGs it writes.
+import { createRequire } from "node:module";
+import { readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const web = resolve(here, "../../web");
+const out = (name) => resolve(web, "public", name);
+// Playwright is a dev dependency of the web app; borrow it from there.
+const { chromium } = createRequire(resolve(web, "package.json"))(
+  "@playwright/test",
+);
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 630 },
+  });
+  await page.goto(pathToFileURL(resolve(here, "og-image.html")).href);
+  await page.locator("img").evaluate((img) => img.decode());
+  await page.screenshot({ path: out("og-image.png") });
+
+  const svg = await readFile(out("favicon.svg"), "utf8");
+  // iOS rounds the touch icon itself and fills transparent corners with black, so that one is
+  // drawn on a full terracotta square.
+  for (const [name, size, background] of [
+    ["favicon.png", 32, "transparent"],
+    ["apple-touch-icon.png", 180, "#9c3f26"],
+  ]) {
+    const icon = await browser.newPage({
+      viewport: { width: size, height: size },
+    });
+    await icon.setContent(
+      `<style>html,body{margin:0;background:${background}}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`,
+    );
+    await icon.screenshot({ path: out(name), omitBackground: true });
+    console.log(`Wrote web/public/${name}`);
+  }
+  console.log("Wrote web/public/og-image.png");
+} finally {
+  await browser.close();
+}

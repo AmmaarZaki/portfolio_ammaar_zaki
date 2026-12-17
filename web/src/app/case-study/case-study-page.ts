@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -12,6 +13,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { CASE_STUDY_LABELS, CaseStudySlug, nextCaseStudy } from '../content/case-studies';
 import { CASE_STUDY_SECTION_HEADINGS, getCaseStudy } from '../content/case-study-bodies';
+import { PageMeta } from '../shared/page-meta';
 import { DiagramFigure } from './diagrams/diagram-figure';
 import { FactStrip } from './fact-strip';
 
@@ -136,5 +138,17 @@ export class CaseStudyPage {
       .subscribe(() =>
         afterNextRender(() => host.querySelector<HTMLElement>('h1')?.focus(), { injector }),
       );
+
+    // Link-preview tags and canonical, written into the prerendered HTML (spec §3.6).
+    const pageMeta = inject(PageMeta);
+    this.paramMap.pipe(takeUntilDestroyed()).subscribe(() => {
+      const cs = this.caseStudy();
+      pageMeta.set({
+        path: `/case-studies/${cs.slug}`,
+        title: cs.title + CASE_STUDY_LABELS.titleSuffix,
+        description: cs.previewDescription,
+      });
+    });
+    inject(DestroyRef).onDestroy(() => pageMeta.clear());
   }
 }
