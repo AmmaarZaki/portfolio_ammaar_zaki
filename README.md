@@ -153,17 +153,19 @@ Some steps have to wait for DNS or a portal click, so the first setup takes thre
 ```sh
 # Check: what would change? Nothing is touched.
 az deployment group what-if --resource-group rg-portfolio --template-file infra/main.bicep
-# Do it. The CLI asks for recipientEmail (secure, never stored in the repo).
+# Do it. The CLI asks for recipientEmail (secure, never stored in the repo)
+# and for apiImage, unless you pass them with --parameters.
 az deployment group create  --resource-group rg-portfolio --template-file infra/main.bicep
 ```
 
-1. **First deploy**, with the defaults. It creates every resource and the DNS records. The API runs a public placeholder image (`mcr.microsoft.com/dotnet/samples:aspnetapp`), and `www` is bound to the Static Web App.
+1. **First deploy**: `--parameters apiImage=mcr.microsoft.com/dotnet/samples:aspnetapp`. It creates every resource and the DNS records. The API runs that public placeholder image (it must be exactly this string: `main.bicep` leaves the liveness probe off only for it), and `www` is bound to the Static Web App. `apiImage` has no default, so a later deploy can never quietly put the placeholder back.
 2. **In the portal**:
    - Verify the email domain: Email Communication Services > `ecs-portfolio` > Provision domains > `ammaarzaki.com`. Its records are already in DNS, so verify Domain, then SPF and DKIM.
    - Bind the apex: Static Web Apps > `swa-portfolio` > Custom domains > Add > "Custom domain on Azure DNS" > `ammaarzaki.com`, and set it as the default domain so `www` redirects to it. If this puts a TXT token at `@`, pass it on every later deploy as `staticWebAppApexToken=<token>`, because Bicep owns the `@` TXT record set.
-3. **Second deploy**: `--parameters linkEmailDomain=true apiDomainStage=hostname`. This links the verified domain to ACS and adds `api.ammaarzaki.com` to the Container App, with no certificate yet.
-4. **Third deploy**: `--parameters linkEmailDomain=true apiDomainStage=bound`. This issues the free managed certificate and binds it. Issuing can take several minutes.
-5. **After CI's first push** (ticket 19): deploy again with `apiImage=ghcr.io/ammaarzaki/portfolio-api:<sha>` (the image that is running). This replaces the placeholder in Bicep's view and adds the `/health` liveness probe, which the placeholder doesn't have.
+3. **Second deploy**: `--parameters apiImage=mcr.microsoft.com/dotnet/samples:aspnetapp linkEmailDomain=true apiDomainStage=hostname`. This links the verified domain to ACS and adds `api.ammaarzaki.com` to the Container App, with no certificate yet.
+4. **Third deploy**: `--parameters apiImage=mcr.microsoft.com/dotnet/samples:aspnetapp linkEmailDomain=true apiDomainStage=bound`. This issues the free managed certificate and binds it. Issuing can take several minutes.
+5. **After CI's first push** (ticket 19), before anything else: deploy again with `linkEmailDomain=true apiDomainStage=bound apiImage=ghcr.io/ammaarzaki/portfolio-api:<sha>`, the image CI just put on the app (look it up with the command below). Any image other than the placeholder turns on the `/health` liveness probe, so this is the deploy that adds it; until then the API runs without one. Afterwards check it's there: `az containerapp show -g rg-portfolio -n ca-portfolio-api --query "properties.template.containers[0].probes"`.
+   CI's `az containerapp update --image` changes only the image. It makes a new revision from the latest one, so the probe should carry over, but Learn doesn't say so outright: run the same check once after the next CI deploy.
 
 **From then on**, every deploy passes the settings so far, or it undoes them: `linkEmailDomain=true apiDomainStage=bound apiImage=<running image>`, plus `searchConsoleVerification=...` and `staticWebAppApexToken=...` if you have them. To find the running image:
 

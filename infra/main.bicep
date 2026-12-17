@@ -4,7 +4,9 @@
 // Deployed by hand from Ammaar's machine, never by CI:
 //   az deployment group what-if --resource-group rg-portfolio --template-file infra/main.bicep
 //   az deployment group create  --resource-group rg-portfolio --template-file infra/main.bicep
-// The CLI asks for `recipientEmail` because it has no default and is @secure().
+// The CLI asks for `recipientEmail` (no default, and @secure() so it's never
+// shown) and `apiImage` (no default, so it can't silently roll back), unless
+// they're passed with --parameters.
 // The README's "Deploys and infrastructure" section has the full order (three
 // deploys, because some Azure steps have to wait for DNS or a portal click).
 //
@@ -35,8 +37,11 @@ param dnsResourceGroupName string = 'rg-portfolio-dns'
 @secure()
 param recipientEmail string
 
-@description('Container image for the API. The default is a public Microsoft sample that listens on 8080, used until CI (ticket 19) has pushed the real image. After that, always pass the image that is running, or a deploy rolls the app back to the sample.')
-param apiImage string = 'mcr.microsoft.com/dotnet/samples:aspnetapp'
+// No default, on purpose: a default would be used whenever a deploy forgot to
+// pass the image, and silently roll the live API back to it. Without one, the
+// CLI asks every time.
+@description('Container image for the API. Until CI (ticket 19) has pushed the real one, pass the placeholder mcr.microsoft.com/dotnet/samples:aspnetapp. After that, always pass the image that is running (the README shows how to look it up).')
+param apiImage string
 
 @description('Custom domain for the API, in three steps: none (DNS records only) -> hostname (domain added, no certificate) -> bound (managed certificate issued and bound). See the README for why it takes three deploys.')
 @allowed([
@@ -80,10 +85,16 @@ var apiPort = 8080
 // app picks one by the same name; one var keeps the two in step.
 var workloadProfileName = 'Consumption'
 
-// The sample image has no /health endpoint, so the liveness probe would keep
-// restarting it. The probe is added by the first Bicep deploy that passes the
-// real image (CI's `az containerapp update --image` changes the image only).
-var isPlaceholderImage = startsWith(apiImage, 'mcr.microsoft.com/')
+// The placeholder: a public Microsoft sample web app that also listens on
+// 8080, so the app can be created before CI has pushed the real image. Named
+// once here (and in the README's deploy steps).
+var placeholderImage = 'mcr.microsoft.com/dotnet/samples:aspnetapp'
+
+// The sample has no /health endpoint, so a liveness probe would keep
+// restarting it. The probe is therefore on for every image except exactly the
+// placeholder, and goes on with the first Bicep deploy that passes the real
+// image (README deploy step 5).
+var isPlaceholderImage = apiImage == placeholderImage
 
 // ---------------------------------------------------------------------------
 // Static Web App: hosts the prerendered Angular site.
