@@ -227,13 +227,17 @@ To check it works: the re-run goes green, its Summary shows the image and revisi
 
 #### Which .NET SDK
 
-`api/global.json` asks for SDK `10.0.100` with `rollForward: latestFeature`: any .NET 10 SDK from 10.0.100 up, and `dotnet` uses the newest one installed. Your machine, CI and the image all read the same file, and end up on the same SDK:
+This section is the one place the SDK rule is explained; `api.yml` and the Dockerfile only point here.
 
-- **Locally**, whatever 10.0 SDK you have (10.0.404 at the time of writing).
-- **The image**: `mcr.microsoft.com/dotnet/sdk:10.0` carries the newest 10.0 SDK (10.0.405 at the time of writing; Microsoft moves the `10.0` tag to each new feature band). The Dockerfile copies `global.json` into the build stage, so the image follows it too.
-- **CI**: `actions/setup-dotnet` with `global-json-file`. For `latestFeature` it doesn't install exactly 10.0.100: it reads the rule as "the newest 10.0 SDK" and installs that, the same SDK the image has. The version is on the run's Summary.
+`api/global.json` asks for SDK `10.0.100` with `rollForward: latestFeature`: any .NET 10 SDK from 10.0.100 up, and `dotnet` uses the newest one installed. Your machine, CI and the image all read the same file, but only CI and the image end up on the same SDK:
 
-Pinning `global.json` to one exact version (as it used to be, `10.0.404`) clashed with the image: `latestFeature` only rolls forward, so an image with an older feature band couldn't use the file at all, and the Dockerfile had to leave it out. If CI and the image ever do drift apart (say, the image tag lags a new SDK release by a day), compare the SDK on the run's Summary with `docker run --rm mcr.microsoft.com/dotnet/sdk:10.0 dotnet --version`. If it matters, pin both: the image tag (`sdk:10.0.405`) and `global.json` (`10.0.405` with `rollForward: latestPatch`).
+- **CI**: `actions/setup-dotnet` with `global-json-file`. For `latestFeature` it doesn't install exactly 10.0.100: it reads the rule as "the newest 10.0 SDK" and installs that. The version is on the run's Summary.
+- **The image**: `mcr.microsoft.com/dotnet/sdk:10.0` carries the newest 10.0 SDK too (Microsoft moves the `10.0` tag to each new release). The Dockerfile copies `global.json` into the build stage, so the image follows the rule as well. So CI tests on the SDK the image compiles with.
+- **Locally**, whatever 10.0 SDK you have installed, which may be older than CI's. That's fine for day-to-day work: the rule only guarantees a .NET 10 SDK. `dotnet --version` (run in `api/`) tells you which one you're on.
+
+**Why not pin one exact version?** It used to be pinned (`10.0.404`), and it clashed with the image: `latestFeature` only rolls forward, so an image with an older feature band couldn't use the file at all, and the Dockerfile had to leave it out.
+
+If CI and the image ever do drift apart (say, the image tag lags a new SDK release by a day), compare the SDK on the run's Summary with `docker run --rm mcr.microsoft.com/dotnet/sdk:10.0 dotnet --version`. If it matters, pin both to the same exact version: the image tag (`sdk:10.0.<patch>`) and `global.json` (that version with `rollForward: latestPatch`).
 
 #### Rollback: redeploy an older SHA
 

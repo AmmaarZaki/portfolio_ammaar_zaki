@@ -4,8 +4,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# global.json first, so `dotnet` here obeys the same SDK rule as CI and your machine: 10.0.100 or
-# any newer 10.0 SDK. The sdk:10.0 tag carries the newest 10.0 SDK, the one CI tests on (README).
+# global.json first, so `dotnet` here obeys the same SDK rule as CI (README, "Which .NET SDK").
 COPY global.json ./
 
 # Restore from the project file alone, so this layer stays cached until a package reference changes.

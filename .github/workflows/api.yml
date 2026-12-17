@@ -73,10 +73,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # global.json says "10.0.100 or any newer 10.0 SDK" (rollForward:
-      # latestFeature). setup-dotnet reads that as "install the newest 10.0
-      # SDK", the same SDK the Dockerfile's sdk:10.0 image carries, so the tests
-      # run on the SDK the image compiles with (README, "Which .NET SDK").
+      # Which SDK this installs, and why: README, "Which .NET SDK".
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: api/global.json
