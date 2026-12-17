@@ -27,17 +27,13 @@ param apiVerificationId string
 @description('The Static Web App\'s default hostname, e.g. <random>.azurestaticapps.net.')
 param wwwTarget string
 
-@description('ACS domain ownership TXT value (verificationRecords.Domain.value).')
-param acsDomainVerification string
-
-@description('ACS SPF TXT value (verificationRecords.SPF.value).')
-param acsSpf string
-
-@description('ACS first DKIM CNAME target (verificationRecords.DKIM.value).')
-param acsDkim string
-
-@description('ACS second DKIM CNAME target (verificationRecords.DKIM2.value).')
-param acsDkim2 string
+// The email domain's `properties.verificationRecords`, passed whole. It has one
+// entry per record ACS wants (Domain, SPF, DKIM, DKIM2, DMARC), and each entry
+// is { name, type, value, ttl }. Learn: REST API > Communication > Domains > Get.
+// It's `object` rather than a typed shape because it comes straight from Azure.
+// (DMARC is ignored: the `_dmarc` record below is our own policy.)
+@description('ACS email domain verificationRecords: Domain, SPF, DKIM, DKIM2 (each { name, type, value, ttl }).')
+param acsVerificationRecords object
 
 @description('Google Search Console TXT value; empty = not added.')
 param searchConsoleVerification string = ''
@@ -47,6 +43,19 @@ param staticWebAppApexToken string = ''
 
 // One hour: long enough to cache, short enough to fix a mistake the same day.
 var ttl = 3600
+
+// A record set's name is relative to the zone (`selector1-..._domainkey`, not
+// `selector1-..._domainkey.ammaarzaki.com`). Learn doesn't show whether ACS
+// gives DKIM names in the short or the full form, so cut a trailing
+// `.ammaarzaki.com` if there is one; a short name passes through unchanged.
+// substring(text, start, length) keeps everything before the suffix.
+var zoneSuffix = '.${zoneName}'
+var dkim1Name = endsWith(acsVerificationRecords.DKIM.name, zoneSuffix)
+  ? substring(acsVerificationRecords.DKIM.name, 0, length(acsVerificationRecords.DKIM.name) - length(zoneSuffix))
+  : acsVerificationRecords.DKIM.name
+var dkim2Name = endsWith(acsVerificationRecords.DKIM2.name, zoneSuffix)
+  ? substring(acsVerificationRecords.DKIM2.name, 0, length(acsVerificationRecords.DKIM2.name) - length(zoneSuffix))
+  : acsVerificationRecords.DKIM2.name
 
 // `existing` = "this zone is already there; look it up, don't create or
 // change it". The records below are its children (`parent: zone`).
@@ -116,8 +125,8 @@ resource wwwCname 'Microsoft.Network/dnsZones/CNAME@2018-05-01' = {
 
 var apexTxtValues = filter(
   [
-    acsDomainVerification // ACS: proves we own the domain
-    acsSpf // SPF: says which servers may send mail for the domain (ACS's)
+    acsVerificationRecords.Domain.value // ACS: proves we own the domain
+    acsVerificationRecords.SPF.value // SPF: says which servers may send mail for the domain (ACS's)
     searchConsoleVerification // Google Search Console ownership
     staticWebAppApexToken // Static Web App apex validation
   ],
@@ -146,28 +155,29 @@ resource apexTxt 'Microsoft.Network/dnsZones/TXT@2018-05-01' = {
 // ---------------------------------------------------------------------------
 
 // DKIM: two CNAMEs that let receivers fetch ACS's public signing keys, so they
-// can check each email was really signed for ammaarzaki.com. The names are the
-// ones ACS asks for at the root of the zone; the targets come from ACS.
-// Portal: DNS zones > ammaarzaki.com > DNS Management > Recordsets > selector1-azurecomm-prod-net._domainkey (CNAME)
+// can check each email was really signed for ammaarzaki.com. Both the names
+// and the targets come from ACS, so nothing here has to match ACS by hand.
+// The two are written out separately (not a loop) so each reads on its own.
+// Portal: DNS zones > ammaarzaki.com > DNS Management > Recordsets > the first DKIM name (selector1-..._domainkey, CNAME)
 resource dkim1 'Microsoft.Network/dnsZones/CNAME@2018-05-01' = {
   parent: zone
-  name: 'selector1-azurecomm-prod-net._domainkey'
+  name: dkim1Name
   properties: {
     TTL: ttl
     CNAMERecord: {
-      cname: acsDkim
+      cname: acsVerificationRecords.DKIM.value
     }
   }
 }
 
-// Portal: DNS zones > ammaarzaki.com > DNS Management > Recordsets > selector2-azurecomm-prod-net._domainkey (CNAME)
+// Portal: DNS zones > ammaarzaki.com > DNS Management > Recordsets > the second DKIM name (selector2-..._domainkey, CNAME)
 resource dkim2 'Microsoft.Network/dnsZones/CNAME@2018-05-01' = {
   parent: zone
-  name: 'selector2-azurecomm-prod-net._domainkey'
+  name: dkim2Name
   properties: {
     TTL: ttl
     CNAMERecord: {
-      cname: acsDkim2
+      cname: acsVerificationRecords.DKIM2.value
     }
   }
 }

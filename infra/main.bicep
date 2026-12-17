@@ -576,10 +576,9 @@ module dns 'modules/dns.bicep' = {
     apiTarget: containerApp.properties.configuration.ingress.fqdn
     apiVerificationId: containerApp.properties.customDomainVerificationId
     wwwTarget: staticWebApp.properties.defaultHostname
-    acsDomainVerification: emailDomain.properties.verificationRecords.Domain.value
-    acsSpf: emailDomain.properties.verificationRecords.SPF.value
-    acsDkim: emailDomain.properties.verificationRecords.DKIM.value
-    acsDkim2: emailDomain.properties.verificationRecords.DKIM2.value
+    // Every DNS record ACS wants for the domain, as ACS reports it; the module
+    // picks out the ones it needs.
+    acsVerificationRecords: emailDomain.properties.verificationRecords
     searchConsoleVerification: searchConsoleVerification
     staticWebAppApexToken: staticWebAppApexToken
   }
