@@ -60,15 +60,12 @@ param githubOwner string = 'AmmaarZaki'
 @description('GitHub repository name.')
 param githubRepo string = 'portfolio_ammaar_zaki'
 
-// utcNow() gives the deploy's own date and time, formatted here as the 1st of
-// the current month, so the budget covers the month you deploy in. Bicep only
-// allows utcNow() as a parameter default, which is why this is a param.
-// On a redeploy in a later month the default moves the start date forward;
-// what-if shows that as a Modify on budget-portfolio. That's harmless (the
-// budget still covers every month from then on), but if Azure refuses the
-// change, pass the original month here instead.
-@description('First day of the budget\'s first month (yyyy-MM-01). Defaults to the 1st of the month the deploy runs in.')
-param budgetStartDate string = utcNow('yyyy-MM-01')
+// Pinned to the month of the first deploy (17 Dec 2026). A budget's start
+// date is fixed once it exists: a default that moved with the deploy date
+// (utcNow) would try to shift it forward on every redeploy in a later month.
+// Only change this if you delete and recreate the budget.
+@description('First day of the budget\'s first month (yyyy-MM-01): the month the budget was first deployed.')
+param budgetStartDate string = '2026-12-01'
 
 @description('Google Search Console TXT value, e.g. "google-site-verification=...". Leave empty until Search Console gives you one.')
 param searchConsoleVerification string = ''
