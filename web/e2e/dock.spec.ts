@@ -1,8 +1,7 @@
 import { Page } from '@playwright/test';
+import { capsule, dock, openDock, waitForHeadingFocus } from './dock-helpers';
 import { expect, test } from './fixtures';
 
-const dock = (page: Page) => page.getByRole('navigation', { name: 'Sections' });
-const capsule = (page: Page) => dock(page).locator('button[aria-expanded]');
 const link = (page: Page, name: string) => dock(page).getByRole('link', { name, exact: true });
 
 /**
@@ -22,16 +21,6 @@ async function waitForDock(page: Page) {
   await expect(capsule(page)).toHaveAttribute('aria-expanded', 'false');
   // Move the mouse off the dock, so a later hover() is a fresh pointerenter.
   await page.mouse.move(10, 10);
-}
-
-/** Opens the dock with a tap, retrying until it is hydrated. */
-async function tapOpen(page: Page) {
-  await expect(async () => {
-    if ((await capsule(page).getAttribute('aria-expanded')) !== 'true') {
-      await capsule(page).tap({ timeout: 1000 });
-    }
-    await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
-  }).toPass();
 }
 
 /** The open dock spans the phone's width and its six links sit on one line inside it. */
@@ -130,8 +119,7 @@ test.describe('Dock on desktop', () => {
     page,
   }) => {
     await page.goto('/case-studies/approval-portal');
-    // The page focuses its <h1> once it has hydrated; wait, so that does not pull focus out of the dock.
-    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await waitForHeadingFocus(page);
     await waitForDock(page);
     await expect(capsule(page)).toContainText('Case Study');
 
@@ -152,7 +140,7 @@ for (const width of [375, 360]) {
       page,
     }) => {
       await page.goto('/');
-      await tapOpen(page);
+      await openDock(page, 'tap');
 
       await expect(link(page, 'About')).toBeFocused();
       await expectLinksFitOnOneLine(page, width);
@@ -174,7 +162,7 @@ for (const width of [375, 360]) {
       await page.addStyleTag({
         content: 'nav[aria-label="Sections"] a { letter-spacing: 0.15em !important; }',
       });
-      await tapOpen(page);
+      await openDock(page, 'tap');
 
       await expectLinksFitOnOneLine(page, width);
     });
@@ -183,7 +171,7 @@ for (const width of [375, 360]) {
       page,
     }) => {
       await page.goto('/');
-      await tapOpen(page);
+      await openDock(page, 'tap');
 
       await link(page, 'Contact').tap();
 
