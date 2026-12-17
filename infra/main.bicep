@@ -388,11 +388,9 @@ resource sendEmailAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01
     principalId: containerApp.identity.principalId
     principalType: 'ServicePrincipal'
   }
-  // The line above uses only the role's name, so Bicep can't see that the
-  // role has to exist first; say so explicitly.
-  dependsOn: [
-    sendEmailRole
-  ]
+  // No dependsOn needed: `sendEmailRole.name` (above, and in this resource's
+  // own name) is a reference to the role's symbolic name, and any such
+  // reference makes Bicep create the role first.
 }
 
 // ---------------------------------------------------------------------------
