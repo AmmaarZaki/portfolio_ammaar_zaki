@@ -1,5 +1,5 @@
-# Dependabot version updates (spec §7). The README's "Dependency updates
-# (Dependabot)" section explains each choice.
+# Dependabot version updates (spec §7). The README's "Dependency updates"
+# section explains each choice.
 #
 # Once a week, one PR per ecosystem bumps everything in it at once (the group
 # `all`). The PR runs `web / test` and `api / test` like any other, so a bump

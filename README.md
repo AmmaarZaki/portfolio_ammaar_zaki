@@ -170,9 +170,9 @@ The workflow has four jobs, named `web / changes`, `web / test`, `web / deploy` 
    - A PR deploys to a **preview environment**: a separate copy of the site at its own address, `https://<name>-<PR number>.<region>.azurestaticapps.net`, so you can click through the change before merging. Each push to the PR updates the same preview, and the deploy action comments its address on the PR (that's why the job has `pull-requests: write`). The address is also in the run's Summary.
 4. **`close-preview`** runs when a PR is closed or merged and deletes its preview. The Free plan allows 3 previews at a time, so they must not pile up. (If a PR changes `web/` and later reverts every `web/` change before closing, this job skips and the preview stays: delete it in the portal under Static Web Apps > `swa-portfolio` > Environments.)
 
-**PRs from forks get no preview.** GitHub doesn't give secrets to workflows run for a fork's PR, because anyone can open one and the code in it could print the secret. Without the token, a deploy would fail, so `deploy` and `close-preview` only run when the PR's branch is in this repo (the `changes` job works this out once, as its `can-deploy` output). The fork's PR is still tested.
+**PRs from forks get no preview.** GitHub doesn't give secrets to workflows run for a fork's PR, because anyone can open one and the code in it could print the secret. Without the token, a deploy would fail, so `deploy` and `close-preview` only run when the PR's branch is in this repo (the `changes` job works this out once, as its `can-deploy` output). The fork's PR is still tested. Dependabot's PRs get no preview either, for the same reason (see [Dependency updates](#dependency-updates-githubdependabotyml)).
 
-**Pinned actions.** Each `uses:` names a full commit SHA, with the version as a comment (`actions/checkout@3d3c42e… # v7.0.1`). A tag like `v7` can be moved to different code later; a SHA can't. To update one, look up the new release's commit SHA and change both the SHA and the comment (Dependabot can do this once it's set up).
+**Pinned actions.** Each `uses:` names a full commit SHA, with the version as a comment (`actions/checkout@3d3c42e… # v7.0.1`). A tag like `v7` can be moved to different code later; a SHA can't. To update one, look up the new release's commit SHA and change both the SHA and the comment (Dependabot does this every week; see [Dependency updates](#dependency-updates-githubdependabotyml)).
 
 **A new push cancels the old run** of the same PR (`concurrency`). Runs on `main` are never cancelled, so a production deploy always finishes.
 
@@ -283,6 +283,63 @@ curl -i https://api.ammaarzaki.com/health      # 200 once the old image is up
 ```
 
 That's a quick fix, not the end: the next push to `main` that touches `api/` deploys `main` again. Revert the bad commit with a PR so `main` matches what's running. The next Bicep deploy must pass the image that's running (see "From then on" above).
+
+### Dependency updates (`.github/dependabot.yml`)
+
+[Dependabot](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates) is a bot built into GitHub that keeps dependencies up to date. On a schedule it reads the repo's manifests (`package.json`, the `.csproj` files, the workflows' `uses:` lines, the Dockerfile's `FROM` lines), asks each registry (npm, NuGet, GitHub, the container registry) whether there's a newer version, and if so opens a PR that bumps it, with the release notes in the PR description. The PR then runs `web / test` and `api / test` like any other, so a bump that breaks something shows up red. Nothing merges by itself: you read the PR and squash-merge it, or close it.
+
+`dependabot.yml` has one entry per **ecosystem** (Dependabot's word for a kind of package):
+
+| Ecosystem | `directory` | What it updates |
+| --- | --- | --- |
+| `npm` | `/web` | `web/package.json` and `web/package-lock.json` |
+| `nuget` | `/api` | the packages in both projects of `api/Portfolio.Api.slnx` |
+| `github-actions` | `/` | every `uses:` in `.github/workflows/` (for this ecosystem `/` means "look in `.github/workflows`") |
+| `docker` | `/api` | the base images in `api/Dockerfile` |
+
+The choices:
+
+- **Weekly** (`schedule.interval: weekly`, Mondays by default). Daily would be a PR a day for a site that changes rarely; weekly batches them up.
+- **One PR per ecosystem.** Each entry has one group, `all`, with the pattern `*` (every dependency). Without a group, Dependabot opens a PR for each package, which for the web app alone could be a dozen a week. So it's at most four PRs a week, named like "Bump the all group in /web with 7 updates". If one bump in a group breaks the tests, the whole PR is red: find which one in the log, then either fix it in the PR or add an `ignore` for it and do that upgrade by hand later.
+- **Some major versions are left out** (`ignore` with `version-update:semver-major`). A major version is the first number (21 → 22); it's the one allowed to break things. These are left out because each is a deliberate upgrade, not a version bump:
+  - Angular (`@angular/*`, `angular-eslint`, and `typescript`, whose version Angular sets): a new Angular major goes through `ng update`, which also rewrites code.
+  - `@types/node`: it should match the Node version in `.nvmrc`, not the newest Node.
+  - ASP.NET Core packages (`Microsoft.AspNetCore.*`) and the Docker images: their major version is .NET's (10 for `net10.0`), and a new .NET means changing `TargetFramework`, `global.json` and the Dockerfile's images together. The Docker images are also the one thing `api / test` doesn't check (it doesn't build the image), so a bad image bump would only show up at the deploy on `main`.
+
+  Minor and patch updates of all of these still come through. Every other package's majors come through too, and the tests decide.
+- **Pinned actions stay pinned.** The workflows pin each action to a commit SHA with the version as a comment (see "Pinned actions" above). Dependabot understands that form and updates both: `@<old sha> # v7.0.1` becomes `@<new sha> # v7.1.0`.
+- **The Docker entry is mostly quiet.** The Dockerfile uses `sdk:10.0` and `aspnet:10.0-noble-chiseled`, tags that Microsoft moves to each new 10.0 patch, so every build already gets the newest patch. The only newer tag Dependabot could offer is `11.0`, which is ignored. The entry earns its keep if the images are ever pinned to an exact version.
+
+**Dependabot's PRs get no secrets.** Anyone can publish a package, and a Dependabot PR runs code from the new versions (an npm install script, say), so GitHub runs workflows for Dependabot's PRs as it does a fork's: no Actions secrets, and a read-only `GITHUB_TOKEN`. That's fine for `web / test` and `api / test`, which need no secrets. But `web / deploy` needs `AZURE_STATIC_WEB_APPS_API_TOKEN` for the preview, so the `changes` job leaves Dependabot's PRs out of `can-deploy`, as it does forks': `web / deploy` and `web / close preview` are skipped on them. The change is tested, and once merged, `main` deploys it as usual. (GitHub does let you give Dependabot its own copy of a secret, under Settings > Secrets and variables > **Dependabot**, but that hands the deploy token to code from freshly updated packages. A preview of a dependency bump isn't worth that.) The API workflow uses no secrets on PRs, so it needed no change.
+
+**It only starts once the file is on `main`.** GitHub reads `dependabot.yml` from the default branch only, so nothing happens until this file is merged. After that, check it's running: the repo > Insights > Dependency graph > **Dependabot** tab lists the four entries with when each last checked, and **Check for updates** runs one now. Errors (a manifest it can't read, say) show there too.
+
+**Day to day:**
+- When `main` moves, Dependabot rebases its open PRs by itself. If you push a commit to one of its PRs, it stops doing that for that PR, so it doesn't overwrite your change.
+- A comment `@dependabot rebase` or `@dependabot recreate` on its PR asks it to rebase or rebuild the PR from scratch.
+
+Security updates (a PR as soon as a dependency has a known vulnerability, rather than on Monday) are a separate switch, Settings > Code security > **Dependabot security updates**. They don't need this file.
+
+### The `main` ruleset (by hand)
+
+A **ruleset** is a set of rules GitHub enforces on some branches, whoever pushes. The one on `main` makes sure `main` only changes through a PR whose tests passed, so `main` is always deployable (each push to it deploys). It's set in GitHub's settings, not in a file, so these are manual steps:
+
+1. The repo > Settings > Rules > **Rulesets** > New ruleset > **New branch ruleset**.
+2. **Ruleset name**: `main`. **Enforcement status**: Active. Leave the **Bypass list** empty, so the rules apply to you too.
+3. **Target branches** > Add target > **Include default branch**.
+4. Under **Rules**, tick:
+   - **Restrict deletions**: `main` can't be deleted.
+   - **Block force pushes**: nobody can rewrite `main`'s history.
+   - **Require a pull request before merging**: no direct pushes. Set **Required approvals** to `0` (this is a one-person repo, and you can't approve your own PR). Under **Allowed merge methods**, keep only **Squash**: each PR becomes one commit on `main`, so `main`'s history is one line per change, and each deploy is one commit.
+   - **Require status checks to pass**: **Add checks**, and add `web / test` and `api / test`, spelled exactly like that (the box searches checks that ran recently, so they show up once a PR has run both workflows). Pick **GitHub Actions** as the source of each, so only a run of these workflows can satisfy them. Leave **Require branches to be up to date before merging** off: with it, every Dependabot PR would need a rebase each time another PR merged.
+5. **Create**.
+6. Settings > General > **Pull Requests**: untick **Allow merge commits** and **Allow rebase merging**, so the PR page only offers squash. (The ruleset already refuses the others; this just hides the buttons.)
+
+**Why a skipped required check counts as a pass.** A PR that only changes `api/` skips `web / test` (the `changes` job's `if:`, see "Web deploys"). GitHub still reports the check, with the result "skipped", and a required check that was skipped counts as passed, so the PR can merge. What a required check can't be is missing: if a workflow never starts (which is what `paths:` on the trigger would do), its check never reports, and GitHub waits for it forever ("Expected — Waiting for status to be reported"). That's why both workflows run on every PR and skip inside instead.
+
+One catch: a job is also skipped when a job it `needs` failed. So if `changes` itself fails, `test` is skipped, and that counts as a pass too. A failed `changes` still shows as a red ❌ on the PR, so don't merge past one.
+
+**To check it works:** open a PR that only changes one side, say `api/`. The checks box should list `api / test` as required and passing, and `web / test` as required and skipped, with **Squash and merge** available. A direct `git push` to `main` should be refused (`GH013: Repository rule violations`).
 
 ### Infrastructure (`infra/`)
 
@@ -401,6 +458,8 @@ Records then hang off it with `parent: zone`.
 _To be written: the one-off steps that are done by hand (custom domains, ACS domain verification, GHCR visibility, DNS lock, alert test, Search Console, hand accessibility checks)._
 
 - Make the GHCR package `portfolio-api` public after CI's first push, then re-run the failed deploy (see [API deploys](#api-deploys-githubworkflowsapiyml), one-time setup).
+- Create the `main` ruleset and allow only squash merges (see [The `main` ruleset](#the-main-ruleset-by-hand)), then check a one-sided PR shows `web / test` and `api / test` as required, one of them skipped.
+- After `dependabot.yml` is on `main`, check the four entries under Insights > Dependency graph > Dependabot (see [Dependency updates](#dependency-updates-githubdependabotyml)).
 
 ## Editor tip
 
