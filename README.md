@@ -182,7 +182,7 @@ Why three deploys:
 
 Each step is a parameter, so the same file describes every stage.
 
-The deploy prints outputs (`az deployment group show -g rg-portfolio -n main --query properties.outputs`). `pipelineClientId`, `tenantId` and `subscriptionId` are the GitHub variables for OIDC (ticket 19). None of them is a secret.
+The deploy prints outputs (`az deployment group show -g rg-portfolio -n main --query properties.outputs`). `pipelineClientId`, `tenantId` and `subscriptionId` are the GitHub variables for OIDC (ticket 19), and `containerAppName` is the app CI updates. None of them is a secret.
 
 The DNS zone has a delete lock. Creating and changing record sets still works; deleting one needs the lock removed first, then put back.
 

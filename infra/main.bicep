@@ -607,19 +607,12 @@ module dns 'modules/dns.bicep' = {
 // ---------------------------------------------------------------------------
 // Outputs: printed after `az deployment group create`, and readable later with
 // `az deployment group show -g rg-portfolio -n main --query properties.outputs`.
+// Only the values something reads: the four the GitHub workflow (ticket 19)
+// needs. Anything else is one click away in the portal.
 // ---------------------------------------------------------------------------
-
-@description('Static Web App default hostname (what www points at).')
-output staticWebAppHostname string = staticWebApp.properties.defaultHostname
-
-@description('Container App generated hostname (what api points at).')
-output apiFqdn string = containerApp.properties.configuration.ingress.fqdn
 
 @description('Container App name, for `az containerapp update` in CI.')
 output containerAppName string = containerApp.name
-
-@description('ACS endpoint the API uses.')
-output acsEndpoint string = acsEndpoint
 
 @description('Client ID of the pipeline identity: the GitHub variable AZURE_CLIENT_ID (ticket 19). Not a secret.')
 output pipelineClientId string = pipelineIdentity.properties.clientId
