@@ -77,9 +77,10 @@ export class BackNavigation {
         const target = pageAt(this.router.parseUrl(event.urlAfterRedirects));
         const place =
           restoredId === undefined
-            ? arrive(this.place(), target)
+            ? placeAfterNavigating(this.place(), target)
             : // Back or Forward: the place remembered for that entry, else a fresh arrival.
-              (this.placesByNavigationId.get(restoredId) ?? arrive(ELSEWHERE, target));
+              (this.placesByNavigationId.get(restoredId) ??
+              placeAfterNavigating(ELSEWHERE, target));
         const left = this.place();
         this.placesByNavigationId.set(event.id, place);
         this.place.set(place);
@@ -122,7 +123,7 @@ function pageAt(url: UrlTree): Page {
 }
 
 /** The place reached by following a link from `from` to `to`. */
-function arrive(from: Place, to: Page): Place {
+function placeAfterNavigating(from: Place, to: Page): Place {
   if (to.kind === 'home') return { page: 'home', trail: [], fromHome: false };
   if (to.kind === 'other') return ELSEWHERE;
   if (from.page === 'home') return { page: 'case-study', trail: [to.slug], fromHome: true };

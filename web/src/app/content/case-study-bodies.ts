@@ -7,10 +7,12 @@
 import {
   CaseStudy,
   CaseStudyBody,
+  CaseStudyFacts,
   CaseStudySections,
   CaseStudySlug,
   getCaseStudySummary,
 } from './case-studies';
+import { EMPLOYERS } from './experience';
 
 /** Body sections in page order, with their headings. */
 export const CASE_STUDY_SECTION_HEADINGS: readonly [keyof CaseStudySections, string][] = [
@@ -26,9 +28,6 @@ const CASE_STUDY_BODIES: Record<CaseStudySlug, CaseStudyBody> = {
     previewDescription:
       "Training providers needed a way to build complete hands-on lab courses (virtual machines, step-by-step guides and quizzes) without help from GoDeploy's lab specialists.",
     facts: {
-      employer: 'GoDeploy Ltd',
-      role: 'Software Engineer',
-      dates: 'Nov 2025 – present',
       team: 'Team of 6: lead, 2 senior engineers, 2 engineers, UI/UX designer',
     },
     chips: ['.NET 10', 'EF Core', 'Angular 21', 'MySQL'],
@@ -37,7 +36,7 @@ const CASE_STUDY_BODIES: Record<CaseStudySlug, CaseStudyBody> = {
         "GoDeploy provides hands-on virtual labs for training. Building a course used to depend on GoDeploy's lab specialists, who created the courses and labs for each customer. Training providers needed a way to build complete hands-on lab courses (virtual machines, step-by-step guides and quizzes) themselves, and to publish them when they were ready.",
       ],
       whatIDid: [
-        'I was involved from planning through development and bug fixing. Much of the planning happened in Jira tickets with the team, and I designed the database tables for the course hierarchy, making sure the relationships between them were right. I built backend features end to end in .NET 10, from controller through service to repository, such as the PublishCourse endpoint, and covered them with unit tests. On the frontend, I built Angular 21 screens and connected them to the API.',
+        'I was involved from planning through development and bug fixing. Much of the planning happened in Jira tickets with the team, and I designed the database tables for the course hierarchy, making sure the relationships between them were right. I built backend features end to end in .NET 10, from controller through service to repository, such as the `PublishCourse` endpoint, and covered them with unit tests. On the frontend, I built Angular 21 screens and connected them to the API.',
         'I tested the whole flow locally, from the UI down to the database, and again in QA: I spun up real virtual labs to check they ran, and answered their quizzes as a learner would. When lab specialists found bugs while trying the Course Builder in QA, I reproduced them locally and fixed them.',
       ],
       architecture: [
@@ -58,9 +57,6 @@ const CASE_STUDY_BODIES: Record<CaseStudySlug, CaseStudyBody> = {
     previewDescription:
       'Approving a piece of work meant weeks of back-and-forth between several organisations, with records kept on paper or scattered across emails and spreadsheets.',
     facts: {
-      employer: 'George Willcox Granite Ltd',
-      role: 'Full Stack Software Developer',
-      dates: 'May 2023 – Nov 2025',
       team: 'Team of 3: lead, senior engineer, me',
     },
     chips: [
@@ -99,9 +95,6 @@ const CASE_STUDY_BODIES: Record<CaseStudySlug, CaseStudyBody> = {
     previewDescription:
       'Staff struggled to find company information that was spread across different places and had to be handled in line with GDPR.',
     facts: {
-      employer: 'George Willcox Granite Ltd',
-      role: 'Junior Software Developer',
-      dates: 'Sep 2021 – May 2023',
       team: 'Team of 3: lead, senior engineer, me',
     },
     chips: ['.NET 6', 'Angular 12', 'Kendo UI', 'SQL Server'],
@@ -125,5 +118,15 @@ const CASE_STUDY_BODIES: Record<CaseStudySlug, CaseStudyBody> = {
 };
 
 export function getCaseStudy(slug: CaseStudySlug): CaseStudy {
-  return { ...getCaseStudySummary(slug), ...CASE_STUDY_BODIES[slug] };
+  const body = CASE_STUDY_BODIES[slug];
+  return { ...getCaseStudySummary(slug), ...body, facts: { ...roleFacts(slug), ...body.facts } };
+}
+
+/** Employer, role and dates from the Role in experience.ts that links this Case Study. */
+function roleFacts(slug: CaseStudySlug): Omit<CaseStudyFacts, 'team'> {
+  for (const employer of EMPLOYERS) {
+    const role = employer.roles.find((r) => r.caseStudy === slug);
+    if (role) return { employer: employer.name, role: role.title, dates: role.dates };
+  }
+  throw new Error(`No Role links the Case Study "${slug}"`);
 }

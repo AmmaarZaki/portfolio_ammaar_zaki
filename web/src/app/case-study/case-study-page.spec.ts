@@ -4,6 +4,7 @@ import { AppShell } from '../app';
 import { routes } from '../app.routes';
 import { CaseStudySlug } from '../content/case-studies';
 import { getCaseStudy } from '../content/case-study-bodies';
+import { EMPLOYERS } from '../content/experience';
 
 describe('Case Study page', () => {
   let fixture: ComponentFixture<AppShell>;
@@ -66,6 +67,37 @@ describe('Case Study page', () => {
     expect(architecture.nextElementSibling?.matches('[data-diagram]')).toBe(true);
     expect(text(page.querySelector('article'))).toContain(
       'Approval times dropped from weeks to days.',
+    );
+  });
+
+  it.each(
+    EMPLOYERS.flatMap((employer) =>
+      employer.roles.flatMap((role) => (role.caseStudy ? [{ employer, role }] : [])),
+    ),
+  )(
+    "given the Role $role.title, then its Case Study fact strip starts with that Role's employer, title and dates",
+    async ({ employer, role }) => {
+      const page = await open(`/case-studies/${role.caseStudy}`);
+
+      const facts = [...page.querySelectorAll('article header .facts > *')].map(text);
+      expect(facts.slice(0, 3)).toEqual([employer.name, role.title, role.dates]);
+    },
+  );
+
+  it('given a Case Study, then Back and Next sit in a "Case Studies" navigation', async () => {
+    const page = await open('/case-studies/safety');
+
+    const pager = page.querySelector('nav.pager');
+    expect(pager?.getAttribute('aria-label')).toBe('Case Studies');
+  });
+
+  it('given the Course Builder, then PublishCourse in "What I did" is shown as code', async () => {
+    const page = await open('/case-studies/course-builder');
+
+    const code = [...page.querySelectorAll('article p code')];
+    expect(code.map(text)).toEqual(['PublishCourse']);
+    expect(text(code[0].parentElement)).toContain(
+      'from controller through service to repository, such as the PublishCourse endpoint, and covered them with unit tests.',
     );
   });
 

@@ -94,7 +94,7 @@ export const DIAGRAM_ALT_ID = 'diagram-alt';
 
     app-diagram-figure svg.narrow {
       display: none;
-      max-width: 400px;
+      max-width: 330px;
     }
 
     @container diagram (max-width: 520px) {

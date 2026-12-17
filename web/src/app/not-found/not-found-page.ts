@@ -28,37 +28,6 @@ import { NOT_FOUND } from '../content/not-found';
       font-size: 1.8rem;
       font-weight: 400;
     }
-
-    /* Same pill as the hero's "Get in touch". */
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 44px;
-      padding: 0 1.1rem;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--surface);
-      color: var(--text);
-      font-size: 0.92rem;
-      font-weight: 500;
-      white-space: nowrap;
-      box-shadow: var(--shadow);
-    }
-
-    .pill:hover {
-      color: var(--accent);
-      border-color: var(--accent);
-      text-decoration: none;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      .pill {
-        transition:
-          color 0.15s,
-          border-color 0.15s;
-      }
-    }
   `,
 })
 export class NotFoundPage implements OnDestroy {
