@@ -149,14 +149,27 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      # `az containerapp` lives in an Azure CLI extension. Add it (or update
+      # it) here, on purpose, rather than leaving the first `az containerapp`
+      # command to install one on the fly.
+      - name: Add the Container Apps CLI extension
+        run: az extension add --name containerapp --upgrade --only-show-errors
+
       # Makes a new revision with only the image changed; everything else
       # (env vars, secret, probe) carries over from the current revision.
+      # The revision suffix is new on every run and every re-run (run id +
+      # attempt), so re-running the same commit (say, after making the GHCR
+      # package public) still makes a fresh revision rather than leaving the
+      # failed one as the latest. Suffix rules: lowercase letters, digits and
+      # '-', starts with a letter, ends with a letter or digit, no '--'.
       - name: Roll the Container App onto the image
         id: update
+        env:
+          SUFFIX: gh-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           revision=$(az containerapp update \
             --resource-group "$RESOURCE_GROUP" --name "$CONTAINER_APP" \
-            --image "$IMAGE" \
+            --image "$IMAGE" --revision-suffix "$SUFFIX" \
             --query properties.latestRevisionName --output tsv)
           echo "New revision: $revision"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
@@ -170,9 +183,11 @@ jobs:
         run: |
           deadline=$((SECONDS + 300))
           while [ "$SECONDS" -lt "$deadline" ]; do
+            # `|| true`: one failed call (a network blip) mustn't fail the
+            # deploy; it counts as "not ready yet" and the loop asks again.
             ready=$(az containerapp show \
               --resource-group "$RESOURCE_GROUP" --name "$CONTAINER_APP" \
-              --query properties.latestReadyRevisionName --output tsv)
+              --query properties.latestReadyRevisionName --output tsv || true)
             if [ "$ready" = "$REVISION" ]; then
               status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "$HEALTH_URL" || true)
               echo "Revision $REVISION is ready; /health answered $status"
