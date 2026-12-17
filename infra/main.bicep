@@ -159,10 +159,13 @@ resource containerAppsEnvironment 'Microsoft.App/managedEnvironments@2026-07-01'
   location: location
   properties: {
     // Logs go nowhere: no Log Analytics workspace, so no cost and no stored
-    // data (spec §1: no analytics; §4.1: console logs only). 'none' has to be
-    // set explicitly; leaving it out is not the same thing.
+    // data (spec §1: no analytics; §4.1: console logs only). "No destination"
+    // is null, not the string 'none': the API rejects 'none' ("Supported
+    // values: 'log-analytics', 'azure-monitor' or none"). This matches the
+    // portal's "Don't save logs" option. Console logs still show live in the
+    // portal's Log stream; they just aren't stored anywhere.
     appLogsConfiguration: {
-      destination: 'none'
+      destination: null
     }
     // The serverless Consumption profile: pay per second of use, nothing when
     // scaled to zero.
