@@ -114,9 +114,9 @@ jobs:
 
       # GHCR names must be lowercase, and the owner (AmmaarZaki) isn't. One tag
       # per commit, the full SHA; no `latest`, so every image says what's in it.
+      # Written to $GITHUB_ENV, so every later step sees it as $IMAGE.
       - name: Work out the image name
-        id: image
-        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/portfolio-api:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/portfolio-api:${GITHUB_SHA}" >> "$GITHUB_ENV"
 
       # GITHUB_TOKEN can push packages for this repo (packages: write above);
       # it expires when the job ends, so nothing is stored.
@@ -128,8 +128,6 @@ jobs:
       # Same command as locally. The source label links the package to this
       # repo, so it shows on the repo page.
       - name: Build the image
-        env:
-          IMAGE: ${{ steps.image.outputs.name }}
         run: >-
           docker build
           --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}"
@@ -137,8 +135,6 @@ jobs:
           api
 
       - name: Push the image
-        env:
-          IMAGE: ${{ steps.image.outputs.name }}
         run: docker push "$IMAGE"
 
       # OIDC: the action gets a short-lived token from GitHub that says "this is
@@ -157,8 +153,6 @@ jobs:
       # (env vars, secret, probe) carries over from the current revision.
       - name: Roll the Container App onto the image
         id: update
-        env:
-          IMAGE: ${{ steps.image.outputs.name }}
         run: |
           revision=$(az containerapp update \
             --resource-group "$RESOURCE_GROUP" --name "$CONTAINER_APP" \
@@ -194,12 +188,11 @@ jobs:
       - name: Summary
         if: always()
         env:
-          IMAGE: ${{ steps.image.outputs.name }}
           REVISION: ${{ steps.update.outputs.revision }}
         run: |
           {
             echo "### API deploy"
-            echo "- Image: \`$IMAGE\`"
+            echo "- Image: \`${IMAGE:-not built}\`"
             echo "- Revision: \`${REVISION:-not created}\`"
             echo "- Health: $HEALTH_URL"
           } >> "$GITHUB_STEP_SUMMARY"
