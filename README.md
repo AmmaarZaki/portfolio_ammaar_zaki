@@ -137,11 +137,117 @@ Link-preview sites cache images, so an existing share may show the old one for a
 
 ## Deploys and infrastructure
 
-_To be written._
+### Infrastructure (`infra/`)
+
+All production Azure resources are in Bicep. You deploy them by hand from your machine; CI never creates resources.
+
+- `infra/main.bicep`: everything in `rg-portfolio` (Southeast Asia). That's the Static Web App (East Asia, because Static Web Apps isn't offered in Southeast Asia), the Container Apps environment and the API's Container App, ACS and the Email Communication Service, the send-email role, the GitHub pipeline identity, the budget and the 5xx alert.
+- `infra/modules/dns.bicep`: the DNS records, written into the existing zone in `rg-portfolio-dns`.
+
+Each resource has a `// Portal:` comment with its path in portal.azure.com.
+
+You need the Azure CLI (`az`, which includes Bicep) and an account that can create role definitions and role assignments (Owner on the subscription). Sign in with `az login`, then pick the "Web Portfolio" subscription. If the tenant requires MFA and `az login` finds no subscriptions, sign in to the tenant directly: `az login --tenant <tenant-id>`.
+
+`main.bicep` deploys *into* `rg-portfolio`, so the group has to exist first. Create it once, before the first deploy:
+
+```sh
+az group create --name rg-portfolio --location southeastasia
+```
+
+Some steps have to wait for DNS or a portal click, so the first setup takes three deploys. Each deploy goes in two stages: run `what-if` first, read what it would change, then run `create` with the same parameters.
+
+```sh
+# Check: what would change? Nothing is touched.
+az deployment group what-if --resource-group rg-portfolio --template-file infra/main.bicep
+# Do it. The CLI asks for recipientEmail (secure, never stored in the repo)
+# and for apiImage, unless you pass them with --parameters.
+az deployment group create  --resource-group rg-portfolio --template-file infra/main.bicep
+```
+
+1. **First deploy**: `--parameters apiImage=mcr.microsoft.com/dotnet/samples:aspnetapp`. It creates every resource and the DNS records. The API runs that public placeholder image (it must be exactly this string: `main.bicep` leaves the liveness probe off only for it), and `www` is bound to the Static Web App. `apiImage` has no default, so a later deploy can never quietly put the placeholder back.
+2. **In the portal**:
+   - Verify the email domain: Email Communication Services > `ecs-portfolio` > Provision domains > `ammaarzaki.com`. Its records are already in DNS, so verify Domain, then SPF and DKIM.
+   - Bind the apex: Static Web Apps > `swa-portfolio` > Custom domains > Add > "Custom domain on Azure DNS" > `ammaarzaki.com`, and set it as the default domain so `www` redirects to it.
+   - **Then copy the apex token**, straight away. The portal adds a TXT value to `@` to prove you own the apex. Bicep owns the whole `@` TXT record set, so the next deploy that doesn't pass that value deletes it, and the Static Web App can lose the apex. Find it in DNS zones > `ammaarzaki.com` > Recordsets > `@` (TXT): it's the value that isn't `ms-domain-verification=...` (ACS), `v=spf1 ...` (SPF) or `google-site-verification=...`. Pass it on every later deploy as `staticWebAppApexToken=<token>`. If the portal put no TXT at `@`, there's nothing to copy.
+3. **Second deploy**: `--parameters apiImage=mcr.microsoft.com/dotnet/samples:aspnetapp linkEmailDomain=true apiDomainStage=hostname`. This links the verified domain to ACS and adds `api.ammaarzaki.com` to the Container App, with no certificate yet.
+4. **Third deploy**: `--parameters apiImage=mcr.microsoft.com/dotnet/samples:aspnetapp linkEmailDomain=true apiDomainStage=bound`. This issues the free managed certificate and binds it. Issuing can take several minutes.
+5. **After CI's first push** (ticket 19), before anything else: deploy again with `linkEmailDomain=true apiDomainStage=bound apiImage=ghcr.io/ammaarzaki/portfolio-api:<sha>`, the image CI just put on the app (look it up with the command below). Any image other than the placeholder turns on the `/health` liveness probe, so this is the deploy that adds it; until then the API runs without one. Afterwards check it's there: `az containerapp show -g rg-portfolio -n ca-portfolio-api --query "properties.template.containers[0].probes"`.
+   CI's `az containerapp update --image` changes only the image. It makes a new revision from the latest one, so the probe should carry over, but Learn doesn't say so outright: run the same check once after the next CI deploy.
+
+**From then on**, every deploy passes the settings so far, or it undoes them: `linkEmailDomain=true apiDomainStage=bound apiImage=<running image>`, plus `searchConsoleVerification=...` and `staticWebAppApexToken=...` if you have them. Before each `create`, check that what-if doesn't remove a value from the `@` TXT record set. To find the running image:
+
+```sh
+az containerapp show -g rg-portfolio -n ca-portfolio-api --query "properties.template.containers[0].image" -o tsv
+```
+
+Why three deploys:
+
+- Container Apps only accepts `api.ammaarzaki.com` once the `api` CNAME and `asuid.api` TXT exist. Those records need the app's generated hostname, so they can't come first.
+- The managed certificate is only issued for a hostname that's already on the app.
+- ACS only links a domain once it's verified.
+
+Each step is a parameter, so the same file describes every stage.
+
+The deploy prints outputs (`az deployment group show -g rg-portfolio -n main --query properties.outputs`). `pipelineClientId`, `tenantId` and `subscriptionId` are the GitHub variables for OIDC (ticket 19), and `containerAppName` is the app CI updates. None of them is a secret.
+
+The DNS zone has a delete lock. Creating and changing record sets still works; deleting one needs the lock removed first, then put back.
 
 ## Bicep primer
 
-_To be written: params, resources, modules, `existing`, outputs and `what-if`._
+Bicep is a language for describing Azure resources. You write down the end state you want, and Azure Resource Manager (ARM) works out what to create or change to reach it. Deploying the same file twice changes nothing the second time. Bicep compiles to an ARM JSON template; `az bicep build --file infra/main.bicep` shows the JSON and reports errors without deploying anything.
+
+**Parameters (`param`)** are the file's inputs. Each one has a type, usually a default, and optional decorators:
+
+```bicep
+@description('Shown by tools and the portal.')
+@allowed(['none', 'hostname', 'bound'])   // any other value is refused before deploying
+param apiDomainStage string = 'none'
+
+@secure()                                  // never logged or shown in the deployment history
+param recipientEmail string                // no default, so the CLI asks for it
+```
+
+Set a parameter at deploy time with `--parameters name=value`. Inside the file, `var` names a value you work out from parameters (`var apiHostName = 'api.${domainName}'`).
+
+**Resources (`resource`)** are the Azure things. The line reads: symbolic name, then `'<type>@<API version>'`.
+
+```bicep
+resource containerApp 'Microsoft.App/containerApps@2026-07-01' = {
+  name: 'ca-portfolio-api'       // the real name in Azure
+  location: location
+  properties: { ... }            // the settings, as the API version defines them
+}
+```
+
+The symbolic name (`containerApp`) exists only inside the file. Use it to read values from the resource, such as `containerApp.id` or `containerApp.properties.configuration.ingress.fqdn`. Doing so also tells Bicep to create that resource first. A few kinds of resource need a little more:
+
+- A **child** resource, such as a sender address on an email domain, names its parent with `parent: emailDomain`.
+- An **extension** resource, such as a role assignment, attaches to another resource with `scope: communicationService`.
+- A **conditional** resource, `resource x '...' = if (condition) { ... }`, only exists when the condition is true. The managed certificate is one.
+
+**Modules (`module`)** call another Bicep file, a little like a function: you pass it `params` and read its `outputs`. The DNS records are a module because a deploy targets one resource group, and the zone lives in another. `scope: resourceGroup('rg-portfolio-dns')` runs the module there:
+
+```bicep
+module dns 'modules/dns.bicep' = {
+  name: 'dns-records'                           // the name of the nested deployment
+  scope: resourceGroup(dnsResourceGroupName)
+  params: { zoneName: domainName, apiTarget: containerApp.properties.configuration.ingress.fqdn, ... }
+}
+```
+
+**`existing`** declares something that is already there, so Bicep reads it instead of creating it. It won't change it, and it won't delete it. The DNS zone was made by hand, has a delete lock, and isn't owned by this deploy, so the module uses:
+
+```bicep
+resource zone 'Microsoft.Network/dnsZones@2018-05-01' existing = {
+  name: zoneName
+}
+```
+
+Records then hang off it with `parent: zone`.
+
+**Outputs (`output`)** are values printed after the deploy and kept in its history, such as the pipeline identity's client ID. Never output a secret: outputs are stored in plain text.
+
+**`what-if`** is a dry run. `az deployment group what-if` compares the file with what's in Azure and lists each resource as Create (+), Modify (~), Delete (-), NoChange or Ignore, with the property changes. Nothing is touched. Read it before every `create`: an unexpected Modify or Delete means the parameters are wrong, or someone changed something in the portal. The default mode is incremental, so resources in the group that aren't in the file are left alone. Some properties show as changes every time even when nothing will happen (often read-only values); that noise is normal.
 
 ## Manual checklist
 
