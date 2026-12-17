@@ -89,6 +89,8 @@ docker run --rm -p 8080:8080 portfolio-api       # Ctrl+C to stop
 curl -i http://localhost:8080/health             # 200 Healthy (curl.exe in Windows PowerShell)
 ```
 
+The image builds with whatever SDK the `sdk:10.0` tag ships, not the `api/global.json` pin (`10.0.404`): Microsoft's SDK images carry the `1xx` feature band, which `rollForward: latestFeature` can't roll down to, so the Dockerfile leaves `global.json` out.
+
 The container runs as `Production` with no email settings, so only `/health` is useful locally; in Azure, Bicep supplies `Email__*` as env vars.
 
 ## Running the browser tests

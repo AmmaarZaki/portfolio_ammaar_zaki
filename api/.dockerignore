@@ -1,4 +1,5 @@
-# The build context is api/. Anything listed here never reaches Docker, so it can't end up in the image.
+# The build context is api/. The Dockerfile only COPYs the API project; this list is defence in depth,
+# so nothing listed here (build output, secrets) can reach Docker even if a COPY line is widened later.
 
 # Local build output: the build stage compiles its own, and stale Windows bin/obj would clash with it
 **/bin/

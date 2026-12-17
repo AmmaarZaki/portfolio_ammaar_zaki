@@ -19,6 +19,7 @@ WORKDIR /app
 COPY --from=build /app/publish .
 
 # Non-root: the image's built-in `app` user. Non-root can't bind ports below 1024, hence 8080.
+# Both restate the chiseled image's defaults, kept so the requirements are visible here.
 USER $APP_UID
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
