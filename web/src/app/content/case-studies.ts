@@ -23,6 +23,7 @@ export interface CaseStudySummary {
   readonly cardChips: readonly string[];
 }
 
+/** Paragraphs are plain text; a run between backticks is shown as inline code. */
 export interface CaseStudySections {
   readonly problem?: readonly string[];
   readonly whatIDid?: readonly string[];
@@ -32,21 +33,26 @@ export interface CaseStudySections {
   readonly outcome?: readonly string[];
 }
 
+/** The fact strip: employer, role and dates come from the Role that links this Case Study. */
+export interface CaseStudyFacts {
+  readonly employer: string;
+  readonly role: string;
+  readonly dates: string;
+  readonly team: string;
+}
+
+/** The page copy; `facts` holds only the team, the rest is read from experience.ts. */
 export interface CaseStudyBody {
   /** Link-preview description (meta description, Open Graph, Twitter). */
   readonly previewDescription: string;
-  readonly facts: {
-    readonly employer: string;
-    readonly role: string;
-    readonly dates: string;
-    readonly team: string;
-  };
+  readonly facts: Pick<CaseStudyFacts, 'team'>;
   readonly chips: readonly string[];
   readonly sections: CaseStudySections;
   readonly diagramAlt: string;
 }
 
-export type CaseStudy = CaseStudySummary & CaseStudyBody;
+export type CaseStudy = CaseStudySummary &
+  Omit<CaseStudyBody, 'facts'> & { readonly facts: CaseStudyFacts };
 
 export const CASE_STUDY_LABELS = {
   card: 'Case Study',
@@ -55,6 +61,8 @@ export const CASE_STUDY_LABELS = {
   back: (title: string) => `← Back: ${title}`,
   next: (title: string) => `Next: ${title} →`,
   titleSuffix: ' · Ammaar Zaki',
+  /** The pager under a Case Study (Back and Next). */
+  pager: 'Case Studies',
 } as const;
 
 const CASE_STUDY_SUMMARIES: Record<CaseStudySlug, CaseStudySummary> = {

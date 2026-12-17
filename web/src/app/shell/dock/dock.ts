@@ -14,6 +14,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { DOCK, DockSection, SectionId } from '../../content/dock';
+import { prefersSmoothScroll } from '../../shared/prefers-smooth-scroll';
 import { scrollToHeading } from '../../shared/scroll-to-heading';
 
 /** The hero's <h1>: About goes to the top of the page and focuses it. */
@@ -307,8 +308,7 @@ export class Dock {
       return;
     }
     const view = this.document.defaultView;
-    const smooth = view?.matchMedia?.('(prefers-reduced-motion: no-preference)').matches ?? false;
-    view?.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+    view?.scrollTo({ top: 0, behavior: prefersSmoothScroll(view) ? 'smooth' : 'auto' });
     this.document.getElementById(HERO_HEADING_ID)?.focus({ preventScroll: true });
   }
 

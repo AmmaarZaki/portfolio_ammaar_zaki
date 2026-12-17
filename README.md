@@ -97,7 +97,11 @@ What runs:
 - `e2e/hosting.spec.ts`: response headers, caching, and the script CSP.
 - `e2e/not-found.spec.ts`: the 404 page and the trailing-slash redirect.
 - `e2e/link-previews.spec.ts`: description, Open Graph and Twitter tags and the canonical link in the prerendered HTML, robots.txt, the sitemap and the icons.
-- `e2e/accessibility.spec.ts`: axe (`@axe-core/playwright`) on home and 404 in both themes. Any violation fails.
+- `e2e/case-studies.spec.ts`: prerendered Case Study pages, opening one from its card, Next wrapping round, and the wide and narrow diagrams.
+- `e2e/back-navigation.spec.ts`: the top and bottom Back links, and home coming back at the same scroll position with the card focused.
+- `e2e/dock.spec.ts`: the dock by mouse, keyboard and touch, the scroll spy, and links from a Case Study.
+- `e2e/contact-form.spec.ts`: the contact form's confirmation and error states (API mocked), and axe on its error messages in both themes.
+- `e2e/accessibility.spec.ts`: axe (`@axe-core/playwright`) on home, one Case Study and 404 in both themes, with the dock open and closed (404 has no dock). Any violation fails.
 - Every test fails if the browser console reports a Content Security Policy violation (`e2e/fixtures.ts`). Import `test` and `expect` from `./fixtures`, not from `@playwright/test`.
 
 **Why not `swa start`?** The spec planned to serve the build with the Static Web Apps CLI emulator. Its v2.1.0 release doesn't follow the config: it applies the 404 rewrite to the first request only and shows its own 404 page after that, and it gets `trailingSlash: "never"` backwards (it redirects `/404` to `/404/`). Following the spec's fallback, `e2e/static-server.mjs` is a small Node server that reads the same `staticwebapp.config.json` and applies its `globalHeaders`, route headers, 404 override and trailing-slash rule. Playwright starts it on port 4280. To try the emulator again later: `npx @azure/static-web-apps-cli start dist/portfolio/browser`.

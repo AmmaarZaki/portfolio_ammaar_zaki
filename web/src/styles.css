@@ -80,3 +80,36 @@ a:hover {
   background: var(--surface);
   font-size: 0.9rem;
 }
+
+/* Round action buttons: the hero links and the 404 "Back to home". */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 44px;
+  min-width: 56px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+}
+
+.pill:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pill {
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+}

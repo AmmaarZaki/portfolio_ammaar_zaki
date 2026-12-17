@@ -44,13 +44,21 @@ import { FactStrip } from './fact-strip';
           </div>
         }
         @for (paragraph of section.paragraphs; track $index) {
-          <p>{{ paragraph }}</p>
+          <p>
+            @for (run of paragraph; track $index) {
+              @if ($odd) {
+                <code>{{ run }}</code>
+              } @else {
+                {{ run }}
+              }
+            }
+          </p>
         }
       }
     </article>
     @let next = nextCaseStudy();
     @let back = backNavigation.bottom();
-    <nav class="pager" aria-label="Case Studies">
+    <nav class="pager" [attr.aria-label]="labels.pager">
       <a class="back" [href]="back.href" (click)="backNavigation.follow(back, $event)">{{
         back.label
       }}</a>
@@ -129,7 +137,10 @@ export class CaseStudyPage {
     const sections = this.caseStudy().sections;
     return CASE_STUDY_SECTION_HEADINGS.flatMap(([key, heading]) => {
       const paragraphs = sections[key];
-      return paragraphs?.length ? [{ key, heading, paragraphs }] : [];
+      // Split on backticks: odd runs are inline code.
+      return paragraphs?.length
+        ? [{ key, heading, paragraphs: paragraphs.map((p) => p.split('`')) }]
+        : [];
     });
   });
 

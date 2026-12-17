@@ -59,6 +59,7 @@ test.describe('Case Study pages', () => {
 
   for (const { width, shown, hidden } of [
     { width: 1280, shown: 'wide', hidden: 'narrow' },
+    { width: 500, shown: 'narrow', hidden: 'wide' },
     { width: 375, shown: 'narrow', hidden: 'wide' },
     { width: 360, shown: 'narrow', hidden: 'wide' },
   ]) {
@@ -76,7 +77,7 @@ test.describe('Case Study pages', () => {
       );
       const box = await figure.locator(`svg.${shown}`).boundingBox();
       // Never scaled up past its natural width, and never wider than the page.
-      expect(box!.width).toBeLessThanOrEqual(shown === 'wide' ? 600 : 400);
+      expect(box!.width).toBeLessThanOrEqual(shown === 'wide' ? 600 : 330);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     });
   }
