@@ -11,7 +11,8 @@
     "lint": "ng lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:lighthouse": "lhci autorun"
   },
   "private": true,
   "packageManager": "npm@11.21.3",
@@ -33,6 +34,7 @@
     "@angular/compiler-cli": "^21.2.0",
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@lhci/cli": "^0.17.0",
     "@playwright/test": "^1.66.0",
     "@types/node": "^20.17.19",
     "angular-eslint": "21.4.0",
