@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -10,6 +18,10 @@ import { CONTACT_FORM, CONTACT_LIMITS } from '../../content/contact-form';
 import { API_BASE_URL } from '../../shared/api-base-url';
 
 type SubmitState = 'idle' | 'sending' | 'sent' | 'failed' | 'rate-limited';
+
+/** The required fields, in page order. */
+const REQUIRED_FIELDS = ['name', 'email', 'message'] as const;
+type RequiredField = (typeof REQUIRED_FIELDS)[number];
 
 /** Required, and more than whitespace. */
 function notBlank(control: AbstractControl<string>): ValidationErrors | null {
@@ -32,6 +44,7 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
           id="contact-name"
           formControlName="name"
           autocomplete="name"
+          aria-required="true"
           [maxlength]="limits.name"
           [attr.aria-invalid]="showError('name')"
           [attr.aria-describedby]="showError('name') ? 'contact-name-error' : null"
@@ -48,6 +61,7 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
           type="email"
           formControlName="email"
           autocomplete="email"
+          aria-required="true"
           [maxlength]="limits.email"
           [attr.aria-invalid]="showError('email')"
           [attr.aria-describedby]="showError('email') ? 'contact-email-error' : null"
@@ -74,6 +88,7 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
         <textarea
           id="contact-message"
           formControlName="message"
+          aria-required="true"
           [maxlength]="limits.message"
           [attr.aria-invalid]="showError('message')"
           [attr.aria-describedby]="showError('message') ? 'contact-message-error' : null"
@@ -186,6 +201,8 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
 })
 export class ContactForm {
   private readonly apiBaseUrl = inject(API_BASE_URL);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
 
   protected readonly copy = CONTACT_FORM;
   protected readonly limits = CONTACT_LIMITS;
@@ -200,7 +217,7 @@ export class ContactForm {
     website: [''],
   });
 
-  protected showError(name: 'name' | 'email' | 'message'): boolean {
+  protected showError(name: RequiredField): boolean {
     const control = this.form.controls[name];
     return control.invalid && (control.touched || this.submitted());
   }
@@ -210,6 +227,7 @@ export class ContactForm {
     this.submitted.set(true);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.focusFirstError();
       return;
     }
 
@@ -219,6 +237,18 @@ export class ContactForm {
       this.form.reset();
       this.submitted.set(false);
     }
+  }
+
+  /**
+   * Moves focus to the first field in error once its message is on the page, so a screen reader
+   * reads the field's label and its error (WCAG 3.3.1).
+   */
+  private focusFirstError(): void {
+    const first = REQUIRED_FIELDS.find((name) => this.form.controls[name].invalid);
+    if (!first) return;
+    afterNextRender(() => this.host.querySelector<HTMLElement>(`#contact-${first}`)?.focus(), {
+      injector: this.injector,
+    });
   }
 
   private async post(body: ReturnType<typeof this.form.getRawValue>): Promise<SubmitState> {

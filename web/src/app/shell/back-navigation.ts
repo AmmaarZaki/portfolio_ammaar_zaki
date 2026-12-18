@@ -85,8 +85,24 @@ export class BackNavigation {
         this.placesByNavigationId.set(event.id, place);
         this.place.set(place);
         if (place.page === 'home' && left.fromHome) this.focusCard(left.trail[0]);
+        this.cameBackFrom =
+          restoredId !== undefined && place.page === 'case-study' && left.page === 'case-study'
+            ? left.trail.at(-1)
+            : undefined;
       }
     });
+  }
+
+  /** Set when browser history (Back or Forward) moved from one Case Study to another. */
+  private cameBackFrom: CaseStudySlug | undefined;
+
+  /**
+   * The Case Study the visitor just left through history, if any. History restores the scroll to
+   * the pager they left from, so the Case Study page focuses the pager link back to that Case
+   * Study (Next after a Back, Back after a Forward) instead of its off-screen <h1>.
+   */
+  historyReturnFrom(): CaseStudySlug | undefined {
+    return this.cameBackFrom;
   }
 
   /** Returning home focuses the card that was opened (spec §3.4), without moving the scroll. */

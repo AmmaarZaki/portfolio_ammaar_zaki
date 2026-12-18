@@ -85,6 +85,34 @@ describe('ContactForm', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('given an empty form, when Send is pressed, then focus moves to Name so a screen reader reads its error', async () => {
+    const view = await render();
+
+    await view.send();
+
+    expect(document.activeElement).toBe(view.field('Name'));
+    expect(view.field('Name').getAttribute('aria-describedby')).toBe('contact-name-error');
+  });
+
+  it('given only Name filled in, when Send is pressed, then focus moves to Email, the first field in error', async () => {
+    const view = await render();
+    view.type('Name', 'Jane Tan');
+    await view.fixture.whenStable();
+
+    await view.send();
+
+    expect(document.activeElement).toBe(view.field('Email'));
+  });
+
+  it('given the form, then Name, Email and Message are marked required for screen readers and Company is not', async () => {
+    const { field } = await render();
+
+    expect(field('Name').getAttribute('aria-required')).toBe('true');
+    expect(field('Email').getAttribute('aria-required')).toBe('true');
+    expect(field('Message').getAttribute('aria-required')).toBe('true');
+    expect(field('Company').getAttribute('aria-required')).toBeNull();
+  });
+
   it('given a field left empty, when focus leaves it, then only its message appears', async () => {
     const view = await render();
 
