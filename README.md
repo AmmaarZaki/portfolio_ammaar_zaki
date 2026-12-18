@@ -4,15 +4,39 @@ Source for [ammaarzaki.com](https://ammaarzaki.com), Ammaar Zaki's portfolio.
 
 ## What the site is
 
-_To be written: live link and a one-paragraph summary._
+Live at **[https://ammaarzaki.com](https://ammaarzaki.com)**.
+
+It's the portfolio of Ammaar Zaki, a software engineer who builds enterprise web applications in .NET and Angular. One home page has an intro, About, Experience, Projects, Skills, Education and a contact form, with links to LinkedIn and GitHub. Each Case Study gets its own page: a written account of work he helped deliver with his teams. Case Studies are anonymised, so no Client or sector is named (see [ADR 0003](docs/adr/0003-case-studies-are-anonymised.md)). There are no analytics, no cookies and no storage of any kind.
 
 ## Stack and architecture
 
-_To be written: Angular 21 (prerendered) on Azure Static Web Apps, a .NET 10 contact API on Azure Container Apps, and an architecture sketch._
+- **Web**: Angular 21, prerendered to static HTML at build time, on Azure Static Web Apps (Free). All the copy lives in the app (`web/src/app/content/`); there is no content API and no database.
+- **API**: a .NET 10 minimal API in `api/`, for the contact form only. It runs in Docker on Azure Container Apps (consumption, Southeast Asia, 0 to 1 replicas) and sends each message by email through Azure Communication Services (ACS) Email. It stores nothing.
+- **Domains**: `https://ammaarzaki.com` is the canonical address; `www` redirects to it; the API is `https://api.ammaarzaki.com`. The domain is registered at Porkbun and its DNS is in Azure DNS.
+- **Delivery**: GitHub Actions tests both halves on every PR and deploys them on every push to `main`. Azure resources are in Bicep (`infra/`), deployed by hand.
+- **Cost**: about US$5 a month, plus about US$11 a year for the domain.
+
+```
+Browser ──HTML──▶ Static Web App (ammaarzaki.com)
+   │
+   └─POST /api/contact──▶ Container App (api.ammaarzaki.com) ──managed identity──▶ ACS Email ──▶ Ammaar's inbox
+
+GitHub Actions ──web build──▶ Static Web App
+               ──image──▶ GHCR ──pulled by──▶ Container App
+```
+
+**Why two Azure services, not one?** Both stay on free allowances: Static Web Apps (Free) serves the static files, and the API is a container that scales to zero when nobody is using it. The API stays plain ASP.NET Core in Docker rather than Azure Functions. The price is two deploys, a cross-origin call from the site to the API, and a few seconds' cold start on the first message after a quiet spell ([ADR 0002](docs/adr/0002-static-web-apps-plus-container-apps.md)).
 
 ## Architecture decisions
 
-_To be written: links to each ADR in [`docs/adr/`](docs/adr/)._
+The ADRs in [`docs/adr/`](docs/adr/) record why things are the way they are:
+
+- [0001: Angular frontend with a separate .NET 10 API](docs/adr/0001-angular-frontend-with-dotnet-api.md)
+- [0002: Frontend on Static Web Apps, API on Container Apps](docs/adr/0002-static-web-apps-plus-container-apps.md)
+- [0003: Case Studies are anonymised by default](docs/adr/0003-case-studies-are-anonymised.md)
+- [0004: Domain registered at Porkbun, DNS hosted in Azure DNS](docs/adr/0004-porkbun-registrar-with-azure-dns.md)
+
+The words the code and docs use (Employer, Role, Client, Case Study, Project) are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
 ## Running locally
 
@@ -394,7 +418,22 @@ Each step is a parameter, so the same file describes every stage.
 
 The deploy prints outputs (`az deployment group show -g rg-portfolio -n main --query properties.outputs`). `pipelineClientId`, `tenantId` and `subscriptionId` are the GitHub variables for OIDC (ticket 19), and `containerAppName` is the app CI updates. None of them is a secret.
 
-The DNS zone has a delete lock. Creating and changing record sets still works; deleting one needs the lock removed first, then put back.
+#### The DNS zone's delete lock
+
+The zone `ammaarzaki.com` in `rg-portfolio-dns` has a delete lock named `do-not-delete`, put on by hand when the zone was made. Bicep doesn't own it. Creating and changing record sets still works, so normal deploys are fine. Deleting a record set (by hand, or a what-if that shows a Delete) fails until the lock is off. So: remove the lock, make the change, put the lock back straight away.
+
+- **Portal**: DNS zones > `ammaarzaki.com` > Settings > **Locks**. Delete `do-not-delete`, make the change, then **Add** it again: Lock name `do-not-delete`, Lock type **Delete**.
+- **CLI**:
+  ```sh
+  az lock delete --name do-not-delete --resource-group rg-portfolio-dns \
+    --resource ammaarzaki.com --resource-type Microsoft.Network/dnsZones
+  # ... make the change ...
+  az lock create --name do-not-delete --lock-type CanNotDelete --resource-group rg-portfolio-dns \
+    --resource ammaarzaki.com --resource-type Microsoft.Network/dnsZones
+  az lock list --resource-group rg-portfolio-dns -o table   # check it's back
+  ```
+
+**Why a lock?** The zone holds every record the site, the API and email need, and a new zone may get different nameservers, so Porkbun would need changing and DNS would take hours to catch up. The lock turns one wrong click into an error message.
 
 ## Bicep primer
 
@@ -455,12 +494,52 @@ Records then hang off it with `parent: zone`.
 
 ## Manual checklist
 
-_To be written: the one-off steps that are done by hand (custom domains, ACS domain verification, GHCR visibility, DNS lock, alert test, Search Console, hand accessibility checks)._
+The steps Bicep and CI can't do, roughly in the order they come up. Each one is done once, by hand, and the sections above have the detail. Tick them off in a copy of this list (or in the launch issue), not here.
 
-- Make the GHCR package `portfolio-api` public after CI's first push, then re-run the failed deploy (see [API deploys](#api-deploys-githubworkflowsapiyml), one-time setup).
-- Create the `main` ruleset and allow only squash merges (see [The `main` ruleset](#the-main-ruleset-by-hand)), then check a one-sided PR shows `web / test` and `api / test` as required, one of them skipped.
-- After `dependabot.yml` is on `main`, check the four entries under Insights > Dependency graph > Dependabot (see [Dependency updates](#dependency-updates-githubdependabotyml)).
+**Domains and email**
+
+- [ ] **Custom domains with managed certificates.** `www` and `api.ammaarzaki.com` come from Bicep: `www` on the first deploy, `api` over the second and third (`apiDomainStage=hostname`, then `bound`). The apex is bound by hand, and its TXT token copied straight away. See [Infrastructure](#infrastructure-infra), steps 2 to 4. Check: `https://ammaarzaki.com`, `https://www.ammaarzaki.com` (redirects to the apex) and `https://api.ammaarzaki.com/health` all load with a valid certificate.
+- [ ] **Verify the ACS email domain** in Email Communication Services > `ecs-portfolio` (Domain, SPF and DKIM), then link it on the second deploy. See [Infrastructure](#infrastructure-infra), steps 2 and 3.
+- [ ] **Send a real message through the contact form** on the live site. It should arrive in the recipient inbox from "Ammaar Zaki Portfolio", not in spam.
+- [ ] **Remember the DNS zone's delete lock** (`do-not-delete`, in `rg-portfolio-dns`): to delete a record set, remove the lock, make the change, put it back. See [The DNS zone's delete lock](#the-dns-zones-delete-lock).
+
+**GitHub**
+
+- [ ] **Add the secret `AZURE_STATIC_WEB_APPS_API_TOKEN`** after the first infra deploy (see [The deployment token](#the-deployment-token-the-repos-only-secret)).
+- [ ] **Set the three OIDC variables and create the `production` environment** (see [One-time setup](#one-time-setup-by-hand), steps 1 and 2).
+- [ ] **Make the GHCR package `portfolio-api` public** after CI's first push, then re-run the failed deploy and do Bicep deploy step 5 (see [One-time setup](#one-time-setup-by-hand), steps 3 and 4).
+- [ ] **Create the `main` ruleset** and allow only squash merges (see [The `main` ruleset](#the-main-ruleset-by-hand)), then check a one-sided PR shows `web / test` and `api / test` as required, one of them skipped.
+- [ ] **Check Dependabot is running** once `dependabot.yml` is on `main`: the four entries under Insights > Dependency graph > Dependabot (see [Dependency updates](#dependency-updates-githubdependabotyml)).
+
+**Alerts**
+
+- [ ] **Press "Test action group"** after the first deploy: Monitor > Alerts > Action groups > `ag-portfolio` > **Test action group**, pick a metric alert sample type and press **Test**. The email should arrive at the recipient address, not in spam. If it lands in spam, mark it "Not spam" so real 5xx alerts get through.
+
+**Search**
+
+- [ ] **Google Search Console: verify the domain property.** In [Search Console](https://search.google.com/search-console), Add property > **Domain** > `ammaarzaki.com`. Deploy with `searchConsoleVerification=<the TXT value it shows>` (plus the ["From then on"](#infrastructure-infra) parameters), then press **Verify**.
+- [ ] **Submit the sitemap**: Search Console > Sitemaps > `https://ammaarzaki.com/sitemap.xml` > Submit.
+- [ ] **Request indexing for the four pages**: Search Console > URL inspection, once for each, then **Request indexing**:
+  - `https://ammaarzaki.com/`
+  - `https://ammaarzaki.com/case-studies/course-builder`
+  - `https://ammaarzaki.com/case-studies/approval-portal`
+  - `https://ammaarzaki.com/case-studies/safety`
+
+**Accessibility by hand** (target WCAG 2.2 AA; axe and Lighthouse in `web / test` can't judge these)
+
+- [ ] **Keyboard only, the whole site**: home, each Case Study, the dock, the contact form (including its error and confirmation messages) and the 404 page. Every control is reachable with Tab, the focus ring is always visible, and nothing traps focus.
+- [ ] **NVDA on home and one Case Study** (Windows, with Firefox or Chrome): headings make sense in the elements list (NVDA+F7), the dock announces itself, images have sensible alt text, and the form's messages are read out.
+- [ ] **A real phone**: the layout, the dock by touch and the contact form.
+- [ ] **200 % zoom** in a desktop browser: nothing overlaps or is cut off, and there's no sideways scrolling.
+- [ ] **Reduce motion on** (Windows: Settings > Accessibility > Visual effects > Animation effects off; on a phone, its reduce-motion setting): no animated scrolling or movement.
 
 ## Editor tip
 
-_To be written: turn on format-on-save in VS Code._
+Turn on format-on-save in VS Code, so files are already formatted when CI checks them (`npm run format:check` for `web/`, `dotnet format --verify-no-changes` for `api/`).
+
+1. Install the two extensions VS Code suggests when you open the repo (from `.vscode/extensions.json`): **Prettier** (`esbenp.prettier-vscode`) for `web/`, and **C#** (`ms-dotnettools.csharp`) for `api/`.
+2. Run `npm ci` in `web/` once, so Prettier uses the project's own version rather than the one bundled with the extension.
+
+`.vscode/settings.json` already turns on `editor.formatOnSave` per language, only for the files CI checks: Prettier for TypeScript, JavaScript, HTML, SCSS, CSS and JSON, C# for `.cs` files. It also sets `prettier.requireConfig`, so Prettier formats only files under a Prettier config, which means inside `web/`. Both read the same rules as CI: Prettier takes `web/.prettierrc` and `.editorconfig`, and the C# formatter takes `.editorconfig`.
+
+**Why not format everything on save?** CI only runs Prettier inside `web/` and `dotnet format` on `api/`. Formatting other files (Markdown, Bicep, YAML, the JSON in `.vscode/`) would rewrite files nothing checks, and make noisy diffs.
