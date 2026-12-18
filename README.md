@@ -6,7 +6,7 @@ Source for [ammaarzaki.com](https://ammaarzaki.com), Ammaar Zaki's portfolio.
 
 Live at **[https://ammaarzaki.com](https://ammaarzaki.com)**.
 
-It's the portfolio of Ammaar Zaki, a software engineer who builds enterprise web applications in .NET and Angular. One home page has an intro, About, Experience, Projects, Skills, Education and a contact form, with links to LinkedIn and GitHub. Each Case Study gets its own page: a written account of work he helped deliver with his teams. Case Studies are anonymised, so no client is named (see [ADR 0003](docs/adr/0003-case-studies-are-anonymised.md)). There are no analytics, no cookies and no storage of any kind.
+It's the portfolio of Ammaar Zaki, a software engineer who builds enterprise web applications in .NET and Angular. One home page has an intro, About, Experience, Projects, Skills, Education and a contact form, with links to LinkedIn and GitHub. Each Case Study gets its own page: a written account of work he helped deliver with his teams. Case Studies are anonymised, so no Client or sector is named (see [ADR 0003](docs/adr/0003-case-studies-are-anonymised.md)). There are no analytics, no cookies and no storage of any kind.
 
 ## Stack and architecture
 
@@ -498,10 +498,10 @@ The steps Bicep and CI can't do, roughly in the order they come up. Each one is 
 
 **Domains and email**
 
-- [ ] **Custom domains with managed certificates.** `www` and `api.ammaarzaki.com` come from Bicep: `www` on the first deploy, `api` over the second and third (`apiDomainStage=hostname`, then `bound`). The apex is by hand: Static Web Apps > `swa-portfolio` > Custom domains > Add > "Custom domain on Azure DNS" > `ammaarzaki.com`, then **Set default**, so `www` redirects to it. Copy the apex TXT token into `staticWebAppApexToken` straight away. See [Infrastructure](#infrastructure-infra), steps 2 to 4. Check: `https://ammaarzaki.com`, `https://www.ammaarzaki.com` (redirects to the apex) and `https://api.ammaarzaki.com/health` all load with a valid certificate.
-- [ ] **Verify the ACS email domain.** Email Communication Services > `ecs-portfolio` > Provision domains > `ammaarzaki.com`: verify Domain, SPF and DKIM (Bicep has already written their DNS records). Then the second deploy links it, `linkEmailDomain=true`. See [Infrastructure](#infrastructure-infra), steps 2 and 3.
+- [ ] **Custom domains with managed certificates.** `www` and `api.ammaarzaki.com` come from Bicep: `www` on the first deploy, `api` over the second and third (`apiDomainStage=hostname`, then `bound`). The apex is bound by hand, and its TXT token copied straight away. See [Infrastructure](#infrastructure-infra), steps 2 to 4. Check: `https://ammaarzaki.com`, `https://www.ammaarzaki.com` (redirects to the apex) and `https://api.ammaarzaki.com/health` all load with a valid certificate.
+- [ ] **Verify the ACS email domain** in Email Communication Services > `ecs-portfolio` (Domain, SPF and DKIM), then link it on the second deploy. See [Infrastructure](#infrastructure-infra), steps 2 and 3.
 - [ ] **Send a real message through the contact form** on the live site. It should arrive in the recipient inbox from "Ammaar Zaki Portfolio", not in spam.
-- [ ] **Remember the DNS zone's delete lock**: `do-not-delete` on the zone in `rg-portfolio-dns`. Deleting any record set means: remove the lock, make the change, put the lock back. See [The DNS zone's delete lock](#the-dns-zones-delete-lock).
+- [ ] **Remember the DNS zone's delete lock** (`do-not-delete`, in `rg-portfolio-dns`): to delete a record set, remove the lock, make the change, put it back. See [The DNS zone's delete lock](#the-dns-zones-delete-lock).
 
 **GitHub**
 
@@ -517,7 +517,7 @@ The steps Bicep and CI can't do, roughly in the order they come up. Each one is 
 
 **Search**
 
-- [ ] **Google Search Console: verify the domain property.** In [Search Console](https://search.google.com/search-console), Add property > **Domain** > `ammaarzaki.com`. Copy the `google-site-verification=...` TXT value it shows and deploy with `searchConsoleVerification=<that value>` (plus the usual "From then on" parameters; Bicep adds it to the `@` TXT record set). Then press **Verify**. Pass the same value on every later deploy, or the next one removes it.
+- [ ] **Google Search Console: verify the domain property.** In [Search Console](https://search.google.com/search-console), Add property > **Domain** > `ammaarzaki.com`. Deploy with `searchConsoleVerification=<the TXT value it shows>` (plus the ["From then on"](#infrastructure-infra) parameters), then press **Verify**.
 - [ ] **Submit the sitemap**: Search Console > Sitemaps > `https://ammaarzaki.com/sitemap.xml` > Submit.
 - [ ] **Request indexing for the four pages**: Search Console > URL inspection, once for each, then **Request indexing**:
   - `https://ammaarzaki.com/`
@@ -540,6 +540,6 @@ Turn on format-on-save in VS Code, so files are already formatted when CI checks
 1. Install the two extensions VS Code suggests when you open the repo (from `.vscode/extensions.json`): **Prettier** (`esbenp.prettier-vscode`) for `web/`, and **C#** (`ms-dotnettools.csharp`) for `api/`.
 2. Run `npm ci` in `web/` once, so Prettier uses the project's own version rather than the one bundled with the extension.
 
-`.vscode/settings.json` already turns on `editor.formatOnSave` and picks the formatter per language: Prettier for TypeScript, HTML, SCSS, CSS and JSON, C# for `.cs` files. Both read the same rules as CI: Prettier takes `web/.prettierrc` and `.editorconfig`, and the C# formatter takes `.editorconfig`.
+`.vscode/settings.json` already turns on `editor.formatOnSave` per language, only for the files CI checks: Prettier for TypeScript, JavaScript, HTML, SCSS, CSS and JSON, C# for `.cs` files. It also sets `prettier.requireConfig`, so Prettier formats only files under a Prettier config, which means inside `web/`. Both read the same rules as CI: Prettier takes `web/.prettierrc` and `.editorconfig`, and the C# formatter takes `.editorconfig`.
 
-**Why per language, not Prettier for everything?** CI only runs Prettier inside `web/`. Letting it format Markdown or Bicep at the root would rewrite files nothing checks, and make noisy diffs.
+**Why not format everything on save?** CI only runs Prettier inside `web/` and `dotnet format` on `api/`. Formatting other files (Markdown, Bicep, YAML, the JSON in `.vscode/`) would rewrite files nothing checks, and make noisy diffs.
