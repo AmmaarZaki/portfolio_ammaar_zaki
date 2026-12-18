@@ -145,16 +145,26 @@ export class CaseStudyPage {
   });
 
   constructor() {
-    // Opening a Case Study, or moving to the next one, focuses its <h1> (spec §3.4). Browser only.
+    // Opening a Case Study, or moving to the next one, focuses its <h1> (spec §3.4). Back or
+    // Forward from another Case Study lands at the pager instead, so focus the link to the Case
+    // Study just left, without moving the restored scroll. Browser only.
     // A subscription and a DOM query rather than effect() and viewChild(), which would pull more
     // of Angular core into the initial bundle.
     const injector = inject(Injector);
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    this.paramMap
-      .pipe(takeUntilDestroyed())
-      .subscribe(() =>
-        afterNextRender(() => host.querySelector<HTMLElement>('h1')?.focus(), { injector }),
-      );
+    this.paramMap.pipe(takeUntilDestroyed()).subscribe(() =>
+      afterNextRender(
+        () => {
+          const leftSlug = this.backNavigation.historyReturnFrom();
+          const pagerLink = leftSlug
+            ? host.querySelector<HTMLElement>(`.pager a[href="/case-studies/${leftSlug}"]`)
+            : null;
+          if (pagerLink) pagerLink.focus({ preventScroll: true });
+          else host.querySelector<HTMLElement>('h1')?.focus();
+        },
+        { injector },
+      ),
+    );
 
     // Link-preview tags and canonical, written into the prerendered HTML (spec §3.6).
     const pageMeta = inject(PageMeta);

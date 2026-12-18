@@ -57,6 +57,23 @@ test.describe('Back navigation', () => {
     );
   });
 
+  test('given a Next was followed, when the bottom-left Back is followed, then focus is on the Next link the visitor used, on screen', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Enterprise work approval portal' }).click();
+    const pager = page.getByRole('navigation', { name: 'Case Studies' });
+    const next = pager.getByRole('link', { name: /^Next: SAFETY platform/ });
+    await next.click();
+    await expect(page).toHaveURL('/case-studies/safety');
+
+    await pager.getByRole('link', { name: '← Back: Enterprise work approval portal' }).click();
+
+    await expect(page).toHaveURL('/case-studies/approval-portal');
+    await expect(next).toBeFocused();
+    await expect(next).toBeInViewport();
+  });
+
   test('given a direct arrival at a Case Study, when the bottom-left Back is followed, then home opens at Experience', async ({
     page,
   }) => {
