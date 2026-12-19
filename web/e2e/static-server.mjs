@@ -23,6 +23,7 @@ const contentTypes = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.ico': 'image/x-icon',
+  '.pdf': 'application/pdf',
   '.webmanifest': 'application/manifest+json',
 };
 

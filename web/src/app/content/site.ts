@@ -34,6 +34,8 @@ export interface Hero {
   readonly getInTouch: string;
   readonly linkedIn: ExternalLink;
   readonly gitHub: ExternalLink;
+  /** The Public CV: a PDF served from web/public (README: Updating the Public CV). */
+  readonly cv: ExternalLink;
 }
 
 export const HERO: Hero = {
@@ -46,6 +48,7 @@ export const HERO: Hero = {
   getInTouch: 'Get in touch',
   linkedIn: { label: 'LinkedIn', url: 'https://www.linkedin.com/in/ammaar-zaki/' },
   gitHub: { label: 'GitHub', url: 'https://github.com/AmmaarZaki' },
+  cv: { label: 'CV', url: '/Ammaar_Zaki_CV.pdf' },
 };
 
 export interface About {

@@ -175,6 +175,18 @@ cd .. && node tools/og-image/render.mjs
 
 Link-preview sites cache images, so an existing share may show the old one for a while.
 
+## Updating the Public CV
+
+The hero's **CV** button opens `web/public/Ammaar_Zaki_CV.pdf` in a new tab. It is the **Public CV** (see `GLOSSARY.md`): it must never contain a phone number or email. Its source is `cv/Ammaar_Zaki_CV_Public.docx`, which stays out of git (`cv/` is ignored); only the exported PDF is committed.
+
+**To update it**, edit and save the .docx, close it in Word, then run (Windows, needs Word):
+
+```powershell
+./tools/cv/export-public-cv.ps1
+```
+
+Open the PDF to check it, then commit it. The PDF is served with `Cache-Control: no-cache`, so visitors get the new version straight away.
+
 ## Deploys and infrastructure
 
 ### Web deploys (`.github/workflows/web.yml`)

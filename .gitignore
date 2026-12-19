@@ -1,5 +1,5 @@
 # Private: the CV contains a phone number and email, and must never reach the public repo
-cv/
+/cv/
 # Planning notes and the throwaway layout prototype stay local (spec §1)
 .scratch/
 prototype/

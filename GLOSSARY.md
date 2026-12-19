@@ -16,6 +16,14 @@ _Avoid_: Job, position, experience entry
 An organisation that an **Employer** builds a system for. A **Client** is never named on the site, and neither is its sector.
 _Avoid_: Customer, Employer
 
+**CV**:
+Ammaar's full, private CV, including his phone number and email. It is the source of truth for what the site may claim, but it is never published.
+_Avoid_: Resume, résumé
+
+**Public CV**:
+The version of the **CV** that visitors can open and download from the site. It never contains a phone number or email.
+_Avoid_: Web CV, CV (when the published copy is meant)
+
 ## Work
 
 **Case Study**:

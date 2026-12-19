@@ -60,4 +60,22 @@ describe('AppShell on the home page', () => {
     expect(gitHub?.getAttribute('aria-label')).toBe('GitHub');
     expect(linkedIn?.textContent?.trim()).toBe('');
   });
+
+  it('given the hero, then the CV link opens the Public CV PDF in a new tab', async () => {
+    const page = await render();
+
+    const cv = page.querySelector('a[href="/Ammaar_Zaki_CV.pdf"]');
+    expect(cv?.textContent?.trim()).toBe('CV');
+    expect(cv?.getAttribute('target')).toBe('_blank');
+    expect(cv?.getAttribute('rel')).toBe('noopener');
+  });
+
+  it('given the hero, then LinkedIn, GitHub and CV come first and Get in touch comes after them', async () => {
+    const page = await render();
+
+    const names = [...page.querySelectorAll('app-hero .actions a')].map(
+      (a) => a.getAttribute('aria-label') ?? a.textContent?.trim(),
+    );
+    expect(names).toEqual(['LinkedIn', 'GitHub', 'CV', 'Get in touch']);
+  });
 });
