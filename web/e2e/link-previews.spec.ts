@@ -143,22 +143,26 @@ test.describe('Link previews and SEO', () => {
     expect(response.headers()['content-type']).toMatch(/xml/);
   });
 
-  test('given any page, then the tab shows the AZ favicon with PNG fallbacks', async ({
+  test('given any page, then the tab shows the SVG favicon and no PNG icon a chat app could use as a preview', async ({
     page,
     request,
   }) => {
     await page.goto('/');
 
-    const icons = [
-      { selector: 'link[rel="icon"][type="image/svg+xml"]', href: '/favicon.svg' },
-      { selector: 'link[rel="icon"][type="image/png"]', href: '/favicon.png' },
-      { selector: 'link[rel="apple-touch-icon"]', href: '/apple-touch-icon.png' },
-    ];
-    for (const { selector, href } of icons) {
-      await expect(page.locator(selector)).toHaveAttribute('href', href);
-      expect((await request.get(href)).status()).toBe(200);
+    await expect(page.locator('link[rel~="icon"]')).toHaveCount(1);
+    await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute(
+      'href',
+      '/favicon.svg',
+    );
+    expect((await request.get('/favicon.svg')).status()).toBe(200);
+    await expect(page.locator('link[rel^="apple-touch-icon"]')).toHaveCount(0);
+    for (const path of [
+      '/favicon.png',
+      '/apple-touch-icon.png',
+      '/preview-logo.png',
+      '/favicon.ico',
+    ]) {
+      expect((await request.get(path)).status()).toBe(404);
     }
-    expect((await request.get('/preview-logo.png')).status()).toBe(404);
-    expect((await request.get('/favicon.ico')).status()).toBe(404);
   });
 });

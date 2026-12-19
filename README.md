@@ -165,16 +165,11 @@ The bundle budget is part of the build itself: `budgets` in `web/angular.json` m
 
 ## Favicon and headshot
 
-Link previews have no image: pages set a title and description but no `og:image`, so chat apps show a text-only card. The favicon is `web/public/favicon.svg`; `favicon.png` (32 px) and `apple-touch-icon.png` (180 px) are drawn from it. Both PNGs are committed, so the build doesn't need a browser.
+Link previews have no image. Pages set a title and description but no `og:image`, and the only icon is the SVG favicon, `web/public/favicon.svg`. There's no `apple-touch-icon` or PNG favicon on purpose: WhatsApp uses those as the preview thumbnail when a page has no `og:image`.
 
-**To swap the headshot** shown on the site, replace `web/public/profile.jpg` (square, 400 px or more); nothing needs regenerating. **After changing the favicon**, re-run the script and commit the new PNGs:
+**To swap the headshot** shown on the site, replace `web/public/profile.jpg` (square, 400 px or more). **To change the favicon**, edit `favicon.svg`; nothing needs regenerating.
 
-```sh
-cd web && npm ci && npx playwright install chromium   # once
-cd .. && node tools/og-image/render.mjs
-```
-
-Link-preview sites cache images, so an existing share may show the old one for a while.
+Chat apps keep their own copy of a link's preview, so a link shared before a change may show the old preview for a while.
 
 ## Updating the Public CV
 
