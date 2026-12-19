@@ -56,6 +56,9 @@ test.describe('Dock on desktop', () => {
   test('when the mouse hovers the capsule, then the dock opens, and it closes about 0.7 s after the mouse leaves', async ({
     page,
   }) => {
+    // The page's timers run on a clock the test controls, so "0.3 s later" means 0.3 s of page
+    // time however slowly the machine runs the test.
+    await page.clock.install();
     await page.goto('/');
     await waitForDock(page);
 
@@ -63,10 +66,12 @@ test.describe('Dock on desktop', () => {
     await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true');
     await expect(link(page, 'Experience')).toBeVisible();
 
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await page.mouse.move(10, 10);
-    await page.waitForTimeout(300);
+    await page.clock.runFor(300);
     await expect(link(page, 'Experience')).toBeVisible();
-    await expect(link(page, 'Experience')).toBeHidden({ timeout: 2000 });
+    await page.clock.runFor(500);
+    await expect(link(page, 'Experience')).toBeHidden();
   });
 
   test('when a link is chosen, then its section heading is focused and the capsule names it', async ({
@@ -113,6 +118,31 @@ test.describe('Dock on desktop', () => {
     await expect(link(page, 'About')).toBeFocused();
     for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
     await expect(capsule(page)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('given the capsule was focused and then blurred before the page hydrated, then the dock stays closed once it hydrates', async ({
+    page,
+  }) => {
+    let releaseScripts!: () => void;
+    const scriptsReleased = new Promise<void>((resolve) => (releaseScripts = resolve));
+    await page.route('**/*.js', async (route) => {
+      await scriptsReleased;
+      await route.continue();
+    });
+    await page.goto('/', { waitUntil: 'commit' });
+
+    // Angular's event replay queues these and replays them once the app is stable, by which time
+    // focus has long left the capsule.
+    await capsule(page).focus();
+    await capsule(page).blur();
+    releaseScripts();
+    await page.waitForFunction(() => {
+      const contracts = (window as { _ejsas?: Record<string, unknown> })._ejsas;
+      return !!contracts && Object.values(contracts).every((contract) => !contract);
+    });
+
+    await expect(capsule(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('body')).toBeFocused();
   });
 
   test('given a Case Study page, when a dock link is chosen, then the home page opens at that section with its heading focused', async ({
