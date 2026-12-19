@@ -1,7 +1,7 @@
 import { Browser, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-const IMAGE = 'https://ammaarzaki.com/preview-face.png';
+const IMAGE = 'https://ammaarzaki.com/preview-logo.png';
 
 const pages = [
   {
@@ -160,7 +160,7 @@ test.describe('Link previews and SEO', () => {
       await expect(page.locator(selector)).toHaveAttribute('href', href);
       expect((await request.get(href)).status()).toBe(200);
     }
-    expect((await request.get('/preview-face.png')).status()).toBe(200);
+    expect((await request.get('/preview-logo.png')).status()).toBe(200);
     expect((await request.get('/favicon.ico')).status()).toBe(404);
   });
 });
