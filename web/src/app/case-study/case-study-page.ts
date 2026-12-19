@@ -13,6 +13,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { CASE_STUDY_LABELS, CaseStudySlug, nextCaseStudy } from '../content/case-studies';
 import { CASE_STUDY_SECTION_HEADINGS, getCaseStudy } from '../content/case-study-bodies';
+import { ARTICLE_PAGE_STYLES, splitInlineCode } from '../shared/article-page';
 import { PageMeta } from '../shared/page-meta';
 import { BackNavigation } from '../shell/back-navigation';
 import { DiagramFigure } from './diagrams/diagram-figure';
@@ -65,62 +66,29 @@ import { FactStrip } from './fact-strip';
       <a class="next" [routerLink]="['/case-studies', next.slug]">{{ labels.next(next.title) }}</a>
     </nav>
   `,
-  styles: `
-    :host {
-      display: block;
-      max-width: 760px;
-      margin: 0 auto;
-    }
+  styles: [
+    ARTICLE_PAGE_STYLES,
+    `
+      .pager {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 3rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--line);
+      }
 
-    .head {
-      padding: 2rem 0 1.5rem;
-      border-bottom: 1px solid var(--line);
-    }
-
-    h1 {
-      margin: 0 0 0.75rem;
-      font-size: 1.8rem;
-      line-height: 1.25;
-    }
-
-    .summary {
-      margin: 0 0 1rem;
-      font-size: 1.05rem;
-    }
-
-    .chip {
-      padding: 0.2rem 0.6rem;
-      font-size: 0.78rem;
-    }
-
-    h2 {
-      margin: 2.5rem 0 0.75rem;
-      font-size: 1.2rem;
-    }
-
-    p {
-      margin: 0 0 1rem;
-    }
-
-    .pager {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 1rem;
-      margin-top: 3rem;
-      padding-top: 1.5rem;
-      border-top: 1px solid var(--line);
-    }
-
-    .back,
-    .next {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      font-size: 0.92rem;
-      font-weight: 600;
-    }
-  `,
+      .back,
+      .next {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: 0.92rem;
+        font-weight: 600;
+      }
+    `,
+  ],
 })
 export class CaseStudyPage {
   private readonly paramMap = inject(ActivatedRoute).paramMap;
@@ -137,9 +105,8 @@ export class CaseStudyPage {
     const sections = this.caseStudy().sections;
     return CASE_STUDY_SECTION_HEADINGS.flatMap(([key, heading]) => {
       const paragraphs = sections[key];
-      // Split on backticks: odd runs are inline code.
       return paragraphs?.length
-        ? [{ key, heading, paragraphs: paragraphs.map((p) => p.split('`')) }]
+        ? [{ key, heading, paragraphs: paragraphs.map(splitInlineCode) }]
         : [];
     });
   });

@@ -79,6 +79,14 @@ describe('Dock', () => {
     ).toEqual(['About']);
   });
 
+  it('given a Project Page, then the capsule reads "Project" and links go to the home page', async () => {
+    await render('/projects/portfolio');
+
+    expect(capsule().textContent).toContain('Project');
+    expect(capsule().textContent).not.toContain('Case Study');
+    expect(links()[2].getAttribute('href')).toBe('/#projects');
+  });
+
   it('given a Case Study page, then the capsule reads "Case Study", links go to the home page and none is current', async () => {
     await render('/case-studies/approval-portal');
 

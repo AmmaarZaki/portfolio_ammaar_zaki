@@ -18,6 +18,10 @@
       "headers": { "Cache-Control": "no-cache" }
     },
     {
+      "route": "/projects/*",
+      "headers": { "Cache-Control": "no-cache" }
+    },
+    {
       "route": "/Ammaar_Zaki_CV.pdf",
       "headers": { "Cache-Control": "no-cache" }
     }

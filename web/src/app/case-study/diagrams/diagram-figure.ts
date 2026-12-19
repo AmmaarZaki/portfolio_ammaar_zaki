@@ -1,10 +1,15 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, input } from '@angular/core';
 import { CaseStudySlug } from '../../content/case-studies';
+import { ProjectPageSlug } from '../../content/projects';
 import { ApprovalPortalDiagram } from './approval-portal-diagram';
 import { CourseBuilderDiagram } from './course-builder-diagram';
+import { PortfolioDiagram } from './portfolio-diagram';
 import { SafetyDiagram } from './safety-diagram';
 
-/** The figcaption's id. A Case Study page holds one diagram, so one fixed id is enough. */
+/** The page a diagram belongs to: a Case Study or a Project Page. */
+export type DiagramSlug = CaseStudySlug | ProjectPageSlug;
+
+/** The figcaption's id. A Case Study page or Project Page holds one diagram, so one fixed id is enough. */
 export const DIAGRAM_ALT_ID = 'diagram-alt';
 
 /**
@@ -21,7 +26,7 @@ export const DIAGRAM_ALT_ID = 'diagram-alt';
   selector: 'app-diagram-figure',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  imports: [CourseBuilderDiagram, ApprovalPortalDiagram, SafetyDiagram],
+  imports: [CourseBuilderDiagram, ApprovalPortalDiagram, SafetyDiagram, PortfolioDiagram],
   template: `
     <figure>
       <svg class="markers" width="0" height="0" aria-hidden="true" focusable="false">
@@ -48,6 +53,9 @@ export const DIAGRAM_ALT_ID = 'diagram-alt';
         }
         @case ('safety') {
           <app-safety-diagram />
+        }
+        @case ('portfolio') {
+          <app-portfolio-diagram />
         }
       }
       <figcaption class="visually-hidden" [id]="altId">{{ alt() }}</figcaption>
@@ -142,6 +150,11 @@ export const DIAGRAM_ALT_ID = 'diagram-alt';
       text-anchor: end;
     }
 
+    /* A label to the right of a vertical edge. */
+    app-diagram-figure svg text.edge-label.start {
+      text-anchor: start;
+    }
+
     app-diagram-figure svg[role='img'] path {
       fill: none;
       stroke: var(--muted);
@@ -154,7 +167,7 @@ export const DIAGRAM_ALT_ID = 'diagram-alt';
   `,
 })
 export class DiagramFigure {
-  readonly slug = input.required<CaseStudySlug>();
+  readonly slug = input.required<DiagramSlug>();
   readonly alt = input.required<string>();
   protected readonly altId = DIAGRAM_ALT_ID;
 }

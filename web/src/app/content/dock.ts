@@ -11,6 +11,8 @@ export const DOCK = {
   navLabel: 'Sections',
   /** Capsule label on Case Study pages, where no section is current. */
   caseStudyLabel: 'Case Study',
+  /** Capsule label on Project Pages. */
+  projectLabel: 'Project',
   /** Read after the capsule's visible label by screen readers. */
   openHint: ': show all sections',
   sections: [
