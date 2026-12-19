@@ -27,10 +27,10 @@ try {
 
   const svg = await readFile(out("favicon.svg"), "utf8");
   // iOS rounds the touch icon itself and fills transparent corners with black, so that one is
-  // drawn on a full terracotta square.
+  // drawn on a full accent-blue square.
   for (const [name, size, background] of [
     ["favicon.png", 32, "transparent"],
-    ["apple-touch-icon.png", 180, "#9c3f26"],
+    ["apple-touch-icon.png", 180, "#8aa6ff"],
   ]) {
     const icon = await browser.newPage({
       viewport: { width: size, height: size },
