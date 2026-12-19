@@ -3,7 +3,7 @@ import { Meta } from '@angular/platform-browser';
 
 /** Canonical links and `og:url` always use the apex, so PR previews point there too (spec §3.6). */
 export const SITE_ORIGIN = 'https://ammaarzaki.com';
-export const PREVIEW_IMAGE = `${SITE_ORIGIN}/og-image.png`;
+export const PREVIEW_IMAGE = `${SITE_ORIGIN}/preview-face.png`;
 
 export interface PageMetaInfo {
   /** Path on the site, starting with "/". */
@@ -36,7 +36,7 @@ export class PageMeta {
     const url = SITE_ORIGIN + path;
     const named: Record<string, string> = {
       description,
-      'twitter:card': 'summary_large_image',
+      'twitter:card': 'summary',
       'twitter:title': title,
       'twitter:description': description,
       'twitter:image': PREVIEW_IMAGE,

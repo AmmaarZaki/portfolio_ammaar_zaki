@@ -1,5 +1,5 @@
 // Writes the link-preview image and the PNG icons into web/public (spec §3.6):
-//   og-image.png (1200×630) from og-image.html, and favicon.png (32 px) and
+//   preview-face.png (400×400) from preview-face.html, and favicon.png (32 px) and
 //   apple-touch-icon.png (180 px) from web/public/favicon.svg.
 // Run from the repo root after `npm ci` in web/:  node tools/og-image/render.mjs
 // Commit the three PNGs it writes.
@@ -19,11 +19,11 @@ const { chromium } = createRequire(resolve(web, "package.json"))(
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({
-    viewport: { width: 1200, height: 630 },
+    viewport: { width: 400, height: 400 },
   });
-  await page.goto(pathToFileURL(resolve(here, "og-image.html")).href);
+  await page.goto(pathToFileURL(resolve(here, "preview-face.html")).href);
   await page.locator("img").evaluate((img) => img.decode());
-  await page.screenshot({ path: out("og-image.png") });
+  await page.screenshot({ path: out("preview-face.png") });
 
   const svg = await readFile(out("favicon.svg"), "utf8");
   // iOS rounds the touch icon itself and fills transparent corners with black, so that one is
@@ -41,7 +41,7 @@ try {
     await icon.screenshot({ path: out(name), omitBackground: true });
     console.log(`Wrote web/public/${name}`);
   }
-  console.log("Wrote web/public/og-image.png");
+  console.log("Wrote web/public/preview-face.png");
 } finally {
   await browser.close();
 }

@@ -165,7 +165,7 @@ The bundle budget is part of the build itself: `budgets` in `web/angular.json` m
 
 ## Preview image, favicon and headshot
 
-The link-preview image (`web/public/og-image.png`, 1200×630) is a screenshot of `tools/og-image/og-image.html`, which uses the headshot `web/public/profile.jpg`. The favicon is `web/public/favicon.svg`; `favicon.png` (32 px) and `apple-touch-icon.png` (180 px) are drawn from it. All three PNGs are committed, so the build doesn't need a browser.
+The link-preview image (`web/public/preview-face.png`, 400×400) is a screenshot of `tools/og-image/preview-face.html`, a head-and-shoulders crop of the headshot `web/public/profile.jpg`. The favicon is `web/public/favicon.svg`; `favicon.png` (32 px) and `apple-touch-icon.png` (180 px) are drawn from it. All three PNGs are committed, so the build doesn't need a browser.
 
 **To swap the headshot**, replace `web/public/profile.jpg` (square, 400 px or more) and re-run the script, then commit the new PNGs. Do the same after changing the favicon or the image's wording:
 
