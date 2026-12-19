@@ -26,3 +26,16 @@ export async function openDock(page: Page, gesture: 'click' | 'tap' = 'click') {
 export async function waitForHeadingFocus(page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
 }
+
+/**
+ * Waits until Angular has replayed the events it queued before hydration. This relies on an
+ * Angular internal: event replay keeps its queues in window._ejsas, one entry per app, and
+ * clears an app's entry once it has replayed them. If an Angular upgrade renames or reshapes
+ * it, this wait times out rather than passing early.
+ */
+export async function waitForEventReplay(page: Page) {
+  await page.waitForFunction(() => {
+    const contracts = (window as { _ejsas?: Record<string, unknown> })._ejsas;
+    return !!contracts && Object.values(contracts).every((contract) => !contract);
+  });
+}

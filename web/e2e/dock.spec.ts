@@ -1,6 +1,9 @@
 import { Page } from '@playwright/test';
-import { capsule, dock, openDock, waitForHeadingFocus } from './dock-helpers';
+import { capsule, dock, openDock, waitForEventReplay, waitForHeadingFocus } from './dock-helpers';
 import { expect, test } from './fixtures';
+
+/** How far ahead of the page's time to pause its clock: any small jump will do. */
+const PAUSE_AHEAD_MS = 1000;
 
 const link = (page: Page, name: string) => dock(page).getByRole('link', { name, exact: true });
 
@@ -66,7 +69,9 @@ test.describe('Dock on desktop', () => {
     await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true');
     await expect(link(page, 'Experience')).toBeVisible();
 
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    // pauseAt only moves the clock forward, so pause a little ahead of the page's time. The jump
+    // fires nothing that matters: the close timer only starts when the mouse leaves, below.
+    await page.clock.pauseAt(await page.evaluate((ahead) => Date.now() + ahead, PAUSE_AHEAD_MS));
     await page.mouse.move(10, 10);
     await page.clock.runFor(300);
     await expect(link(page, 'Experience')).toBeVisible();
@@ -136,10 +141,7 @@ test.describe('Dock on desktop', () => {
     await capsule(page).focus();
     await capsule(page).blur();
     releaseScripts();
-    await page.waitForFunction(() => {
-      const contracts = (window as { _ejsas?: Record<string, unknown> })._ejsas;
-      return !!contracts && Object.values(contracts).every((contract) => !contract);
-    });
+    await waitForEventReplay(page);
 
     await expect(capsule(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('body')).toBeFocused();
@@ -169,13 +171,16 @@ for (const width of [375, 360]) {
     test('when the capsule is tapped, then the six links open full width on one line and stay open until a tap outside', async ({
       page,
     }) => {
+      // Page time the test controls, so "1 s later" doesn't wait a real second.
+      await page.clock.install();
       await page.goto('/');
       await openDock(page, 'tap');
 
       await expect(link(page, 'About')).toBeFocused();
       await expectLinksFitOnOneLine(page, width);
 
-      await page.waitForTimeout(1000);
+      // The clock isn't paused, so real time passes too; that only makes this stricter.
+      await page.clock.runFor(1000);
       await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true');
 
       await page.getByRole('heading', { level: 1 }).tap();
