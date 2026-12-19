@@ -71,10 +71,7 @@ test.describe('Link previews and SEO', () => {
         description,
       );
       await expect(meta(page, 'property', 'og:image')).toHaveAttribute('content', IMAGE);
-      await expect(meta(page, 'name', 'twitter:card')).toHaveAttribute(
-        'content',
-        'summary',
-      );
+      await expect(meta(page, 'name', 'twitter:card')).toHaveAttribute('content', 'summary');
       await expect(meta(page, 'name', 'twitter:title')).toHaveAttribute('content', title);
       await expect(meta(page, 'name', 'twitter:description')).toHaveAttribute(
         'content',
