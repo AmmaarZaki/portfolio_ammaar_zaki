@@ -20,7 +20,7 @@ describe('Project Page', () => {
 
   afterEach(() => document.body.replaceChildren());
 
-  it('given the portfolio, then the header shows the title, summary, chips and GitHub button, and no fact strip', async () => {
+  it('given the portfolio, then the header shows the title, summary and chips, and no GitHub button or fact strip', async () => {
     const page = await open('/projects/portfolio');
 
     expect(text(page.querySelector('h1'))).toBe('Ammaar Zaki Portfolio');
@@ -34,11 +34,7 @@ describe('Project Page', () => {
       'Bicep',
       'GitHub Actions',
     ]);
-    const github = header.querySelector('app-github-link a')!;
-    expect(github.getAttribute('href')).toBe('https://github.com/AmmaarZaki/portfolio_ammaar_zaki');
-    expect(github.getAttribute('aria-label')).toBe('View code on GitHub');
-    expect(github.getAttribute('target')).toBe('_blank');
-    expect(github.getAttribute('rel')).toBe('noopener');
+    expect(page.querySelector('article app-github-link')).toBeNull();
     expect(page.querySelector('app-fact-strip')).toBeNull();
   });
 

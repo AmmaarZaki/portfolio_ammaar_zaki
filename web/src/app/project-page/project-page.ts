@@ -15,17 +15,16 @@ import { DiagramFigure } from '../case-study/diagrams/diagram-figure';
 import { getProjectPage } from '../content/project-pages';
 import { PROJECT_LABELS, ProjectPageSlug } from '../content/projects';
 import { ARTICLE_PAGE_STYLES, splitInlineCode } from '../shared/article-page';
-import { GithubLink } from '../shared/github-link';
 import { PageMeta } from '../shared/page-meta';
 
 /**
  * Lazy-loaded; the route's canMatch guard has already checked the slug. Laid out like a Case
- * Study page, but with no fact strip and no pager, and a GitHub button in the header.
+ * Study page, but with no fact strip and no pager. The repo is linked from the Project's card.
  */
 @Component({
   selector: 'app-project-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DiagramFigure, GithubLink],
+  imports: [DiagramFigure],
   template: `
     @let pp = projectPage();
     <article>
@@ -37,9 +36,6 @@ import { PageMeta } from '../shared/page-meta';
             <li class="chip">{{ chip }}</li>
           }
         </ul>
-        <div class="actions">
-          <app-github-link [link]="pp.code" />
-        </div>
       </header>
       @for (section of sections(); track section.heading) {
         <h2>{{ section.heading }}</h2>
@@ -62,14 +58,7 @@ import { PageMeta } from '../shared/page-meta';
       }
     </article>
   `,
-  styles: [
-    ARTICLE_PAGE_STYLES,
-    `
-      .actions {
-        margin-top: 1rem;
-      }
-    `,
-  ],
+  styles: [ARTICLE_PAGE_STYLES],
 })
 export class ProjectPage {
   private readonly paramMap = inject(ActivatedRoute).paramMap;

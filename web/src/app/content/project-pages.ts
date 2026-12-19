@@ -3,7 +3,7 @@
  * initial bundle. Signed off in .scratch/portfolio/projects/*.md (2026-12-19).
  * Every claim must match the README, the ADRs, infra/ or the workflows.
  */
-import { Project, ProjectPageSlug, getProjectWithPage } from './projects';
+import { ProjectPageSlug, getProjectWithPage } from './projects';
 
 /** One section of a Project Page. Paragraphs are plain text; a run between backticks is code. */
 export interface ProjectPageSection {
@@ -28,7 +28,6 @@ export type ProjectPage = ProjectPageBody & {
   readonly slug: ProjectPageSlug;
   /** The Project's name. */
   readonly title: string;
-  readonly code: Project['code'];
 };
 
 const PROJECT_PAGE_BODIES: Record<ProjectPageSlug, ProjectPageBody> = {
@@ -87,6 +86,5 @@ const PROJECT_PAGE_BODIES: Record<ProjectPageSlug, ProjectPageBody> = {
 };
 
 export function getProjectPage(slug: ProjectPageSlug): ProjectPage {
-  const project = getProjectWithPage(slug);
-  return { ...PROJECT_PAGE_BODIES[slug], slug, title: project.name, code: project.code };
+  return { ...PROJECT_PAGE_BODIES[slug], slug, title: getProjectWithPage(slug).name };
 }
