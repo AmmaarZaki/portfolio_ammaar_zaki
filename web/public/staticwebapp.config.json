@@ -16,6 +16,10 @@
     {
       "route": "/case-studies/*",
       "headers": { "Cache-Control": "no-cache" }
+    },
+    {
+      "route": "/Ammaar_Zaki_CV.pdf",
+      "headers": { "Cache-Control": "no-cache" }
     }
   ],
   "responseOverrides": {

@@ -40,6 +40,16 @@ test.describe('Caching', () => {
 
     expect(response.headers()['cache-control']).toBe('no-cache');
   });
+
+  test('given the Public CV, then it is served as a PDF that must be revalidated', async ({
+    request,
+  }) => {
+    const response = await request.get('/Ammaar_Zaki_CV.pdf');
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('application/pdf');
+    expect(response.headers()['cache-control']).toBe('no-cache');
+  });
 });
 
 test.describe('Script policy', () => {
