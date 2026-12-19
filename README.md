@@ -137,7 +137,7 @@ What runs:
 - `e2e/link-previews.spec.ts`: description, Open Graph and Twitter tags and the canonical link in the prerendered HTML, robots.txt, the sitemap and the icons.
 - `e2e/case-studies.spec.ts`: prerendered Case Study pages, opening one from its card, Next wrapping round, and the wide and narrow diagrams.
 - `e2e/back-navigation.spec.ts`: the top and bottom Back links, and home coming back at the same scroll position with the card focused.
-- `e2e/dock.spec.ts`: the dock by mouse, keyboard and touch, the scroll spy, and links from a Case Study.
+- `e2e/dock.spec.ts`: the dock by mouse, keyboard and touch, focus that arrives before the page hydrates, the scroll spy, and links from a Case Study.
 - `e2e/contact-form.spec.ts`: the contact form's confirmation and error states (API mocked), and axe on its error messages in both themes.
 - `e2e/accessibility.spec.ts`: axe (`@axe-core/playwright`) on home, one Case Study and 404 in both themes, with the dock open and closed (404 has no dock). Any violation fails.
 - Every test fails if the browser console reports a Content Security Policy violation (`e2e/fixtures.ts`). Import `test` and `expect` from `./fixtures`, not from `@playwright/test`.

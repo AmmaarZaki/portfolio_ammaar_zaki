@@ -1,6 +1,9 @@
 import { Page } from '@playwright/test';
-import { capsule, dock, openDock, waitForHeadingFocus } from './dock-helpers';
+import { capsule, dock, openDock, waitForEventReplay, waitForHeadingFocus } from './dock-helpers';
 import { expect, test } from './fixtures';
+
+/** How far ahead of the page's time to pause its clock: any small jump will do. */
+const PAUSE_AHEAD_MS = 1000;
 
 const link = (page: Page, name: string) => dock(page).getByRole('link', { name, exact: true });
 
@@ -56,6 +59,9 @@ test.describe('Dock on desktop', () => {
   test('when the mouse hovers the capsule, then the dock opens, and it closes about 0.7 s after the mouse leaves', async ({
     page,
   }) => {
+    // The page's timers run on a clock the test controls, so "0.3 s later" means 0.3 s of page
+    // time however slowly the machine runs the test.
+    await page.clock.install();
     await page.goto('/');
     await waitForDock(page);
 
@@ -63,10 +69,14 @@ test.describe('Dock on desktop', () => {
     await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true');
     await expect(link(page, 'Experience')).toBeVisible();
 
+    // pauseAt only moves the clock forward, so pause a little ahead of the page's time. The jump
+    // fires nothing that matters: the close timer only starts when the mouse leaves, below.
+    await page.clock.pauseAt(await page.evaluate((ahead) => Date.now() + ahead, PAUSE_AHEAD_MS));
     await page.mouse.move(10, 10);
-    await page.waitForTimeout(300);
+    await page.clock.runFor(300);
     await expect(link(page, 'Experience')).toBeVisible();
-    await expect(link(page, 'Experience')).toBeHidden({ timeout: 2000 });
+    await page.clock.runFor(500);
+    await expect(link(page, 'Experience')).toBeHidden();
   });
 
   test('when a link is chosen, then its section heading is focused and the capsule names it', async ({
@@ -115,6 +125,28 @@ test.describe('Dock on desktop', () => {
     await expect(capsule(page)).toHaveAttribute('aria-expanded', 'false');
   });
 
+  test('given the capsule was focused and then blurred before the page hydrated, then the dock stays closed once it hydrates', async ({
+    page,
+  }) => {
+    let releaseScripts!: () => void;
+    const scriptsReleased = new Promise<void>((resolve) => (releaseScripts = resolve));
+    await page.route('**/*.js', async (route) => {
+      await scriptsReleased;
+      await route.continue();
+    });
+    await page.goto('/', { waitUntil: 'commit' });
+
+    // Angular's event replay queues these and replays them once the app is stable, by which time
+    // focus has long left the capsule.
+    await capsule(page).focus();
+    await capsule(page).blur();
+    releaseScripts();
+    await waitForEventReplay(page);
+
+    await expect(capsule(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('body')).toBeFocused();
+  });
+
   test('given a Case Study page, when a dock link is chosen, then the home page opens at that section with its heading focused', async ({
     page,
   }) => {
@@ -139,13 +171,16 @@ for (const width of [375, 360]) {
     test('when the capsule is tapped, then the six links open full width on one line and stay open until a tap outside', async ({
       page,
     }) => {
+      // Page time the test controls, so "1 s later" doesn't wait a real second.
+      await page.clock.install();
       await page.goto('/');
       await openDock(page, 'tap');
 
       await expect(link(page, 'About')).toBeFocused();
       await expectLinksFitOnOneLine(page, width);
 
-      await page.waitForTimeout(1000);
+      // The clock isn't paused, so real time passes too; that only makes this stricter.
+      await page.clock.runFor(1000);
       await expect(capsule(page)).toHaveAttribute('aria-expanded', 'true');
 
       await page.getByRole('heading', { level: 1 }).tap();

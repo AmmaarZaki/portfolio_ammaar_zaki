@@ -257,9 +257,15 @@ export class Dock {
     }
   }
 
-  /** Keyboard focus arriving on the closed capsule opens the dock and moves into the links. */
+  /**
+   * Keyboard focus arriving on the closed capsule opens the dock and moves into the links.
+   * A focus Angular replays from before hydration counts only if that element still has focus:
+   * otherwise the replay, which can come after the visitor has moved on (or closed the dock with
+   * Escape), would pop the dock open and pull focus into it.
+   */
   protected onFocusIn(event: FocusEvent): void {
     if (this.open() || this.pointerDown || this.refocusing) return;
+    if (event.target !== this.document.activeElement) return;
     const from = event.relatedTarget as Node | null;
     const backwards =
       !!from && !!(this.nav().compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING);
