@@ -14,4 +14,13 @@ describe('Server routes', () => {
       { slug: 'safety' },
     ]);
   });
+
+  it('given the Project Page route, then every Project Page is prerendered', async () => {
+    const route = serverRoutes.find((r) => r.path === 'projects/:slug');
+
+    expect(route?.renderMode).toBe(RenderMode.Prerender);
+    const params =
+      route && 'getPrerenderParams' in route ? await route.getPrerenderParams() : undefined;
+    expect(params).toEqual([{ slug: 'portfolio' }]);
+  });
 });

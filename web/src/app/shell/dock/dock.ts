@@ -189,7 +189,11 @@ export class Dock {
   protected readonly onHome = computed(() => this.path() === '/');
 
   protected readonly capsuleLabel = computed(() =>
-    this.onHome() ? DOCK.sections.find((s) => s.id === this.current())!.label : DOCK.caseStudyLabel,
+    this.onHome()
+      ? DOCK.sections.find((s) => s.id === this.current())!.label
+      : this.path().startsWith('/projects/')
+        ? DOCK.projectLabel
+        : DOCK.caseStudyLabel,
   );
 
   constructor() {

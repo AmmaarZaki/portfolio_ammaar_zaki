@@ -19,6 +19,7 @@ describe('BackNavigation', () => {
         provideRouter([
           { path: '', component: Blank },
           { path: 'case-studies/:slug', component: Blank },
+          { path: 'projects/:slug', component: Blank },
           { path: '**', component: Blank },
         ]),
         provideLocationMocks(),
@@ -100,5 +101,18 @@ describe('BackNavigation', () => {
     await go('/case-studies/safety');
 
     expect(back.bottom()).toEqual({ label: '← Back to home', href: '/', historySteps: 1 });
+  });
+
+  it('given a Project Page opened from home, then the top link reads "Back to home" and goes one step back in history', async () => {
+    await go('/');
+    await go('/projects/portfolio');
+
+    expect(back.top()).toEqual({ label: '← Back to home', href: '/', historySteps: 1 });
+  });
+
+  it('given a direct arrival at a Project Page, then the top link goes to home at Projects', async () => {
+    await go('/projects/portfolio');
+
+    expect(back.top()).toEqual({ label: '← Back to home', href: '/#projects' });
   });
 });

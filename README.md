@@ -6,7 +6,7 @@ Source for [ammaarzaki.com](https://ammaarzaki.com), Ammaar Zaki's portfolio.
 
 Live at **[https://ammaarzaki.com](https://ammaarzaki.com)**.
 
-It's the portfolio of Ammaar Zaki, a software engineer who builds enterprise web applications in .NET and Angular. One home page has an intro, About, Experience, Projects, Skills, Education and a contact form, with links to LinkedIn and GitHub. Each Case Study gets its own page: a written account of work he helped deliver with his teams. Case Studies are anonymised, so no Client or sector is named (see [ADR 0003](docs/adr/0003-case-studies-are-anonymised.md)). There are no analytics, no cookies and no storage of any kind.
+It's the portfolio of Ammaar Zaki, a software engineer who builds enterprise web applications in .NET and Angular. One home page has an intro, About, Experience, Projects, Skills, Education and a contact form, with links to LinkedIn and GitHub. Each Case Study gets its own page: a written account of work he helped deliver with his teams. Case Studies are anonymised, so no Client or sector is named (see [ADR 0003](docs/adr/0003-case-studies-are-anonymised.md)). A Project can have a Project Page too: this site's own, at `/projects/portfolio`, explains how it is built and hosted. There are no analytics, no cookies and no storage of any kind.
 
 ## Stack and architecture
 
@@ -72,12 +72,12 @@ curl -i -H "Content-Type: application/json" \
 
 Outside `Development`, the API sends a plain-text email through Azure Communication Services (ACS) from `noreply@ammaarzaki.com` (shown as "Ammaar Zaki Portfolio") and answers 200 once ACS accepts it. If ACS fails or takes more than 10 seconds, the API answers 502 with a ProblemDetails body that holds no message content. It signs in with `DefaultAzureCredential` (the Container App's managed identity in Azure); there is no connection string or key anywhere. Settings, as env vars in Azure (`Email__Endpoint`, `Email__Sender`, `Email__Recipient`):
 
-| Setting | Meaning |
-| --- | --- |
-| `Email:Endpoint` | ACS resource URL, `https://<name>.communication.azure.com` |
-| `Email:Sender` | Sender address; defaults to `noreply@ammaarzaki.com` (`appsettings.json`) |
-| `Email:Recipient` | Where contact emails go (a secret) |
-| `Email:UseAcs` | `true` sends for real in `Development` |
+| Setting           | Meaning                                                                   |
+| ----------------- | ------------------------------------------------------------------------- |
+| `Email:Endpoint`  | ACS resource URL, `https://<name>.communication.azure.com`                |
+| `Email:Sender`    | Sender address; defaults to `noreply@ammaarzaki.com` (`appsettings.json`) |
+| `Email:Recipient` | Where contact emails go (a secret)                                        |
+| `Email:UseAcs`    | `true` sends for real in `Development`                                    |
 
 To send real email locally (opt-in, needs the ACS resource and your account allowed to send with it):
 
@@ -136,10 +136,11 @@ What runs:
 - `e2e/not-found.spec.ts`: the 404 page and the trailing-slash redirect.
 - `e2e/link-previews.spec.ts`: description, Open Graph and Twitter tags and the canonical link in the prerendered HTML, robots.txt, the sitemap and the icons.
 - `e2e/case-studies.spec.ts`: prerendered Case Study pages, opening one from its card, Next wrapping round, and the wide and narrow diagrams.
+- `e2e/project-page.spec.ts`: the prerendered Project Page, opening it from its card (name or anywhere on the card), the card's GitHub button opening a new tab, Back to home at the same scroll position, and the wide and narrow diagrams.
 - `e2e/back-navigation.spec.ts`: the top and bottom Back links, and home coming back at the same scroll position with the card focused.
 - `e2e/dock.spec.ts`: the dock by mouse, keyboard and touch, focus that arrives before the page hydrates, the scroll spy, and links from a Case Study.
 - `e2e/contact-form.spec.ts`: the contact form's confirmation and error states (API mocked), and axe on its error messages in both themes.
-- `e2e/accessibility.spec.ts`: axe (`@axe-core/playwright`) on home, one Case Study and 404 in both themes, with the dock open and closed (404 has no dock). Any violation fails.
+- `e2e/accessibility.spec.ts`: axe (`@axe-core/playwright`) on home, one Case Study, the Project Page and 404 in both themes, with the dock open and closed (404 has no dock). Any violation fails.
 - Every test fails if the browser console reports a Content Security Policy violation (`e2e/fixtures.ts`). Import `test` and `expect` from `./fixtures`, not from `@playwright/test`.
 
 **Why not `swa start`?** The spec planned to serve the build with the Static Web Apps CLI emulator. Its v2.1.0 release doesn't follow the config: it applies the 404 rewrite to the first request only and shows its own 404 page after that, and it gets `trailingSlash: "never"` backwards (it redirects `/404` to `/404/`). Following the spec's fallback, `e2e/static-server.mjs` is a small Node server that reads the same `staticwebapp.config.json` and applies its `globalHeaders`, route headers, 404 override and trailing-slash rule. Playwright starts it on port 4280. To try the emulator again later: `npx @azure/static-web-apps-cli start dist/portfolio/browser`.
@@ -268,19 +269,21 @@ After the Bicep deploys above, before the first push to `main` that touches `api
 
 1. **Set the three repo variables** from the Bicep outputs. In GitHub: the repo > Settings > Secrets and variables > Actions > **Variables** tab > New repository variable, once for each:
 
-   | Variable | Bicep output |
-   | --- | --- |
-   | `AZURE_CLIENT_ID` | `pipelineClientId` (the pipeline identity, not the Container App's) |
-   | `AZURE_TENANT_ID` | `tenantId` |
-   | `AZURE_SUBSCRIPTION_ID` | `subscriptionId` |
+   | Variable                | Bicep output                                                        |
+   | ----------------------- | ------------------------------------------------------------------- |
+   | `AZURE_CLIENT_ID`       | `pipelineClientId` (the pipeline identity, not the Container App's) |
+   | `AZURE_TENANT_ID`       | `tenantId`                                                          |
+   | `AZURE_SUBSCRIPTION_ID` | `subscriptionId`                                                    |
 
    Or from the CLI, signed in with both `az login` and `gh auth login`:
+
    ```sh
    outputs() { az deployment group show -g rg-portfolio -n main --query "properties.outputs.$1.value" -o tsv; }
    gh variable set AZURE_CLIENT_ID       --body "$(outputs pipelineClientId)"
    gh variable set AZURE_TENANT_ID       --body "$(outputs tenantId)"
    gh variable set AZURE_SUBSCRIPTION_ID --body "$(outputs subscriptionId)"
    ```
+
 2. **Create the `production` environment**: Settings > Environments > New environment > `production`. No required reviewers (the spec says no approval). Under **Deployment branches and tags**, choose "Selected branches and tags" and add `main`. GitHub would create the environment by itself on the first run, but without that rule; with it, a job on any other branch can't use the environment, so it can't get a token the federated credential trusts.
 3. **Make the GHCR package public after the first push.** The Container App pulls the image without credentials (no `registries` block in Bicep), and a new GHCR package starts private. So the first run on `main` pushes the image and then fails at the update or the `/health` wait, because Azure can't pull it. Then: your GitHub profile > Packages > `portfolio-api` > Package settings > Danger Zone > **Change visibility** > Public. Back on the failed run, press **Re-run failed jobs**. (The very first run can also fail earlier, at **Push the image** with `error from registry: denied`, after the layers upload: the push creates the package, but the repo's write access to it isn't in place yet. The package then exists, linked to this repo under Package settings > Manage Actions access; a re-run pushes fine.) The image holds no secrets (see "API in Docker"), so public is fine.
 4. **Bicep deploy step 5** above: redeploy with the image CI just put on the app, which turns on the liveness probe.
@@ -326,12 +329,12 @@ That's a quick fix, not the end: the next push to `main` that touches `api/` dep
 
 `dependabot.yml` has one entry per **ecosystem** (Dependabot's word for a kind of package):
 
-| Ecosystem | `directory` | What it updates |
-| --- | --- | --- |
-| `npm` | `/web` | `web/package.json` and `web/package-lock.json` |
-| `nuget` | `/api` | the packages in both projects of `api/Portfolio.Api.slnx` |
-| `github-actions` | `/` | every `uses:` in `.github/workflows/` (for this ecosystem `/` means "look in `.github/workflows`") |
-| `docker` | `/api` | the base images in `api/Dockerfile` |
+| Ecosystem        | `directory` | What it updates                                                                                    |
+| ---------------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| `npm`            | `/web`      | `web/package.json` and `web/package-lock.json`                                                     |
+| `nuget`          | `/api`      | the packages in both projects of `api/Portfolio.Api.slnx`                                          |
+| `github-actions` | `/`         | every `uses:` in `.github/workflows/` (for this ecosystem `/` means "look in `.github/workflows`") |
+| `docker`         | `/api`      | the base images in `api/Dockerfile`                                                                |
 
 The choices:
 
@@ -343,6 +346,7 @@ The choices:
   - ASP.NET Core packages (`Microsoft.AspNetCore.*`) and the Docker images: their major version is .NET's (10 for `net10.0`), and a new .NET means changing `TargetFramework`, `global.json` and the Dockerfile's images together. The Docker images are also the one thing `api / test` doesn't check (it doesn't build the image), so a bad image bump would only show up at the deploy on `main`.
 
   Minor and patch updates of all of these still come through. Every other package's majors come through too, and the tests decide.
+
 - **Pinned actions stay pinned.** The workflows pin each action to a commit SHA with the version as a comment (see "Pinned actions" above). Dependabot understands that form and updates both: `@<old sha> # v7.0.1` becomes `@<new sha> # v7.1.0`.
 - **The Docker entry is mostly quiet.** The Dockerfile uses `sdk:10.0` and `aspnet:10.0-noble-chiseled`, tags that Microsoft moves to each new 10.0 patch, so every build already gets the newest patch. The only newer tag Dependabot could offer is `11.0`, which is ignored. The entry earns its keep if the images are ever pinned to an exact version.
 
@@ -351,6 +355,7 @@ The choices:
 **It only starts once the file is on `main`.** GitHub reads `dependabot.yml` from the default branch only, so nothing happens until this file is merged. After that, check it's running: the repo > Insights > Dependency graph > **Dependabot** tab lists the four entries with when each last checked, and **Check for updates** runs one now. Errors (a manifest it can't read, say) show there too.
 
 **Day to day:**
+
 - Dependabot rebases its open PR by itself only when the PR has a merge conflict with `main`, and stops after the PR has been open 30 days. A PR that's merely behind `main` is left alone, which is fine because the ruleset doesn't require branches to be up to date (see below). If you push a commit to one of its PRs, it stops rebasing that PR, so it doesn't overwrite your change.
 - A comment `@dependabot rebase` or `@dependabot recreate` on its PR asks it to rebase or rebuild the PR from scratch.
 
@@ -388,7 +393,7 @@ Each resource has a `// Portal:` comment with its path in portal.azure.com.
 
 You need the Azure CLI (`az`, which includes Bicep) and an account that can create role definitions and role assignments (Owner on the subscription). Sign in with `az login`, then pick the "Web Portfolio" subscription. If the tenant requires MFA and `az login` finds no subscriptions, sign in to the tenant directly: `az login --tenant <tenant-id>`.
 
-`main.bicep` deploys *into* `rg-portfolio`, so the group has to exist first. Create it once, before the first deploy:
+`main.bicep` deploys _into_ `rg-portfolio`, so the group has to exist first. Create it once, before the first deploy:
 
 ```sh
 az group create --name rg-portfolio --location southeastasia

@@ -100,6 +100,8 @@ describe('HomePage', () => {
     const projects = section(page, 'projects');
     const hrefs = [...projects.querySelectorAll('a')].map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual([
+      '/projects/portfolio',
+      'https://github.com/AmmaarZaki/portfolio_ammaar_zaki',
       'https://github.com/AmmaarZaki/python-chat-app',
       'https://python-chat-app-dlqp.onrender.com',
       'https://github.com/AmmaarZaki/cnn-image-classification',
@@ -109,6 +111,30 @@ describe('HomePage', () => {
     ]);
     expect(projects.textContent).toContain('Things I build outside work to try other stacks.');
     expect(projects.querySelectorAll('.wake')).toHaveLength(2);
+    // Every repo link is the GitHub-logo button, named for screen readers.
+    const repoLinks = [...projects.querySelectorAll('app-github-link a')];
+    expect(repoLinks).toHaveLength(5);
+    for (const link of repoLinks) {
+      expect(link.getAttribute('aria-label')).toBe('View code on GitHub');
+      expect(link.getAttribute('target')).toBe('_blank');
+    }
+  });
+
+  it('given the portfolio Project, then it comes first and its card opens its Project Page', async () => {
+    const page = await render();
+
+    const first = section(page, 'projects').querySelector('app-project-card')!;
+    const link = first.querySelector<HTMLAnchorElement>('a.card-title')!;
+    const described = (a: HTMLAnchorElement, attr: string) =>
+      page.querySelector(`#${a.getAttribute(attr)}`)?.textContent?.trim();
+    expect(link.getAttribute('href')).toBe('/projects/portfolio');
+    // The link holds only the name (WCAG 2.5.3); a stretched overlay makes the whole card clickable.
+    expect(link.textContent?.trim()).toBe('Ammaar Zaki Portfolio');
+    expect(described(link, 'aria-labelledby')).toBe('Ammaar Zaki Portfolio');
+    expect(described(link, 'aria-describedby')).toContain('This site:');
+    expect(first.textContent).toContain('Read more →');
+    // The other cards have no Project Page.
+    expect(section(page, 'projects').querySelectorAll('a.card-title')).toHaveLength(1);
   });
 
   it('given Skills, then there are three groups', async () => {

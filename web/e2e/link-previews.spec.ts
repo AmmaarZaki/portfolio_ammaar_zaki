@@ -32,6 +32,13 @@ const pages = [
     description:
       'Staff struggled to find company information that was spread across different places and had to be handled in line with GDPR.',
   },
+  {
+    path: '/projects/portfolio',
+    url: 'https://ammaarzaki.com/projects/portfolio',
+    title: 'Ammaar Zaki Portfolio · Ammaar Zaki',
+    description:
+      'How ammaarzaki.com is built: Angular 21 on Azure Static Web Apps, a .NET 10 API in Docker on Azure Container Apps, email through Azure Communication Services, and GitHub Actions deploys signed in with OIDC.',
+  },
 ];
 
 /** Link-preview crawlers don't run scripts, so the tags must be in the prerendered HTML. */

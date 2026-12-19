@@ -6,6 +6,12 @@ import {
   isCaseStudySlug,
 } from './content/case-studies';
 import { NOT_FOUND } from './content/not-found';
+import {
+  PROJECT_LABELS,
+  ProjectPageSlug,
+  getProjectWithPage,
+  isProjectPageSlug,
+} from './content/projects';
 import { HOME_META } from './content/site';
 
 /**
@@ -30,6 +36,13 @@ const caseStudyTitle: ResolveFn<string> = (route) =>
   getCaseStudySummary(route.paramMap.get('slug') as CaseStudySlug).title +
   CASE_STUDY_LABELS.titleSuffix;
 
+/** Unknown Project Page slugs fall through to the 404 page too. */
+const knownProjectPage: CanMatchFn = (_route, segments) => isProjectPageSlug(segments[1]?.path);
+
+const projectPageTitle: ResolveFn<string> = (route) =>
+  getProjectWithPage(route.paramMap.get('slug') as ProjectPageSlug).name +
+  PROJECT_LABELS.titleSuffix;
+
 // Every page is lazy, to keep the initial bundle under budget; the prerendered HTML
 // modulepreloads the current page's chunk, so there is no extra round trip.
 export const routes: Routes = [
@@ -44,6 +57,13 @@ export const routes: Routes = [
     title: caseStudyTitle,
     data: { backToHome: true } satisfies ShellRouteData,
     loadComponent: () => import('./case-study/case-study-page').then((m) => m.CaseStudyPage),
+  },
+  {
+    path: 'projects/:slug',
+    canMatch: [knownProjectPage],
+    title: projectPageTitle,
+    data: { backToHome: true } satisfies ShellRouteData,
+    loadComponent: () => import('./project-page/project-page').then((m) => m.ProjectPage),
   },
   { path: '404', ...notFound },
   // Unknown URLs render the 404 page in place, so the URL Static Web Apps served it at is kept.

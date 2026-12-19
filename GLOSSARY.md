@@ -33,3 +33,7 @@ _Avoid_: Project (when the work is confidential), portfolio piece
 **Project**:
 Public work with a link to a repository or a live demo. A **Project** never belongs to a **Role**.
 _Avoid_: Side project, case study, showcase
+
+**Project Page**:
+An optional page with a written account of one **Project**: why it was built, how it works and how it is hosted. A **Project** has at most one **Project Page**. Unlike a **Case Study**, it describes public work, so nothing in it is anonymised.
+_Avoid_: Project case study, project detail
