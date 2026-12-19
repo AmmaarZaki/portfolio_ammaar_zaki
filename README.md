@@ -165,9 +165,9 @@ The bundle budget is part of the build itself: `budgets` in `web/angular.json` m
 
 ## Preview image, favicon and headshot
 
-The link-preview image (`web/public/preview-face.png`, 400×400) is a screenshot of `tools/og-image/preview-face.html`, a head-and-shoulders crop of the headshot `web/public/profile.jpg`. The favicon is `web/public/favicon.svg`; `favicon.png` (32 px) and `apple-touch-icon.png` (180 px) are drawn from it. All three PNGs are committed, so the build doesn't need a browser.
+The link-preview image (`web/public/preview-logo.png`, 400×400) is the "AZ" logo from the favicon, `web/public/favicon.svg`, drawn on a full blue square. `favicon.png` (32 px) and `apple-touch-icon.png` (180 px) are drawn from the same SVG. All three PNGs are committed, so the build doesn't need a browser.
 
-**To swap the headshot**, replace `web/public/profile.jpg` (square, 400 px or more) and re-run the script, then commit the new PNGs. Do the same after changing the favicon or the image's wording:
+**To swap the headshot** shown on the site, replace `web/public/profile.jpg` (square, 400 px or more); nothing needs regenerating. **After changing the favicon**, re-run the script and commit the new PNGs:
 
 ```sh
 cd web && npm ci && npx playwright install chromium   # once

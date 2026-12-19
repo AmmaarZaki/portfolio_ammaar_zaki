@@ -3,7 +3,7 @@ import { Meta } from '@angular/platform-browser';
 
 /** Canonical links and `og:url` always use the apex, so PR previews point there too (spec §3.6). */
 export const SITE_ORIGIN = 'https://ammaarzaki.com';
-export const PREVIEW_IMAGE = `${SITE_ORIGIN}/preview-face.png`;
+export const PREVIEW_IMAGE = `${SITE_ORIGIN}/preview-logo.png`;
 
 export interface PageMetaInfo {
   /** Path on the site, starting with "/". */
