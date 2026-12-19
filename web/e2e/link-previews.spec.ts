@@ -1,7 +1,7 @@
 import { Browser, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-const IMAGE = 'https://ammaarzaki.com/og-image.png';
+const IMAGE = 'https://ammaarzaki.com/preview-face.png';
 
 const pages = [
   {
@@ -73,7 +73,7 @@ test.describe('Link previews and SEO', () => {
       await expect(meta(page, 'property', 'og:image')).toHaveAttribute('content', IMAGE);
       await expect(meta(page, 'name', 'twitter:card')).toHaveAttribute(
         'content',
-        'summary_large_image',
+        'summary',
       );
       await expect(meta(page, 'name', 'twitter:title')).toHaveAttribute('content', title);
       await expect(meta(page, 'name', 'twitter:description')).toHaveAttribute(
@@ -163,7 +163,7 @@ test.describe('Link previews and SEO', () => {
       await expect(page.locator(selector)).toHaveAttribute('href', href);
       expect((await request.get(href)).status()).toBe(200);
     }
-    expect((await request.get('/og-image.png')).status()).toBe(200);
+    expect((await request.get('/preview-face.png')).status()).toBe(200);
     expect((await request.get('/favicon.ico')).status()).toBe(404);
   });
 });
