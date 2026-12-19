@@ -1,8 +1,7 @@
-// Draws web/public/favicon.svg (the "AZ" logo) into the PNGs in web/public (spec §3.6):
-//   favicon.png (32 px), apple-touch-icon.png (180 px) and the link-preview image
-//   preview-logo.png (400×400).
+// Draws web/public/favicon.svg (the "AZ" logo) into the PNG icons in web/public (spec §3.6):
+//   favicon.png (32 px) and apple-touch-icon.png (180 px).
 // Run from the repo root after `npm ci` in web/:  node tools/og-image/render.mjs
-// Commit the three PNGs it writes.
+// Commit the two PNGs it writes.
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -19,13 +18,11 @@ const { chromium } = createRequire(resolve(web, "package.json"))(
 const browser = await chromium.launch();
 try {
   const svg = await readFile(out("favicon.svg"), "utf8");
-  // iOS rounds the touch icon itself and fills transparent corners with black, and chat apps
-  // crop or round preview images their own way, so those two are drawn on a full accent-blue
-  // square.
+  // iOS rounds the touch icon itself and fills transparent corners with black, so that one is
+  // drawn on a full accent-blue square.
   for (const [name, size, background] of [
     ["favicon.png", 32, "transparent"],
     ["apple-touch-icon.png", 180, "#8aa6ff"],
-    ["preview-logo.png", 400, "#8aa6ff"],
   ]) {
     const icon = await browser.newPage({
       viewport: { width: size, height: size },

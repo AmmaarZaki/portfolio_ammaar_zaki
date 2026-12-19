@@ -163,9 +163,9 @@ The HTML reports land in `web/.lighthouseci/reports/` (gitignored); open one in 
 
 The bundle budget is part of the build itself: `budgets` in `web/angular.json` makes `npm run build` warn when the initial bundle passes 300 kB and fail past 320 kB (raw size, as printed in the build's "Initial total" line).
 
-## Preview image, favicon and headshot
+## Favicon and headshot
 
-The link-preview image (`web/public/preview-logo.png`, 400×400) is the "AZ" logo from the favicon, `web/public/favicon.svg`, drawn on a full blue square. `favicon.png` (32 px) and `apple-touch-icon.png` (180 px) are drawn from the same SVG. All three PNGs are committed, so the build doesn't need a browser.
+Link previews have no image: pages set a title and description but no `og:image`, so chat apps show a text-only card. The favicon is `web/public/favicon.svg`; `favicon.png` (32 px) and `apple-touch-icon.png` (180 px) are drawn from it. Both PNGs are committed, so the build doesn't need a browser.
 
 **To swap the headshot** shown on the site, replace `web/public/profile.jpg` (square, 400 px or more); nothing needs regenerating. **After changing the favicon**, re-run the script and commit the new PNGs:
 
