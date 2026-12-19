@@ -1,8 +1,6 @@
 import { Browser, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-const IMAGE = 'https://ammaarzaki.com/preview-logo.png';
-
 const pages = [
   {
     path: '/',
@@ -55,7 +53,7 @@ function meta(page: Page, attribute: 'name' | 'property', key: string) {
 
 test.describe('Link previews and SEO', () => {
   for (const { path, url, title, description } of pages) {
-    test(`given ${path}, then the prerendered HTML has its description, preview card and apex canonical`, async ({
+    test(`given ${path}, then the prerendered HTML has its description, text-only preview card and apex canonical`, async ({
       browser,
     }) => {
       const page = await openWithoutScripts(browser, path);
@@ -70,14 +68,14 @@ test.describe('Link previews and SEO', () => {
         'content',
         description,
       );
-      await expect(meta(page, 'property', 'og:image')).toHaveAttribute('content', IMAGE);
+      await expect(meta(page, 'property', 'og:image')).toHaveCount(0);
       await expect(meta(page, 'name', 'twitter:card')).toHaveAttribute('content', 'summary');
       await expect(meta(page, 'name', 'twitter:title')).toHaveAttribute('content', title);
       await expect(meta(page, 'name', 'twitter:description')).toHaveAttribute(
         'content',
         description,
       );
-      await expect(meta(page, 'name', 'twitter:image')).toHaveAttribute('content', IMAGE);
+      await expect(meta(page, 'name', 'twitter:image')).toHaveCount(0);
       await expect(meta(page, 'name', 'robots')).toHaveCount(0);
       await page.context().close();
     });
@@ -160,7 +158,7 @@ test.describe('Link previews and SEO', () => {
       await expect(page.locator(selector)).toHaveAttribute('href', href);
       expect((await request.get(href)).status()).toBe(200);
     }
-    expect((await request.get('/preview-logo.png')).status()).toBe(200);
+    expect((await request.get('/preview-logo.png')).status()).toBe(404);
     expect((await request.get('/favicon.ico')).status()).toBe(404);
   });
 });

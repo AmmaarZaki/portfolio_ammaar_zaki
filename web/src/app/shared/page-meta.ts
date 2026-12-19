@@ -3,7 +3,6 @@ import { Meta } from '@angular/platform-browser';
 
 /** Canonical links and `og:url` always use the apex, so PR previews point there too (spec §3.6). */
 export const SITE_ORIGIN = 'https://ammaarzaki.com';
-export const PREVIEW_IMAGE = `${SITE_ORIGIN}/preview-logo.png`;
 
 export interface PageMetaInfo {
   /** Path on the site, starting with "/". */
@@ -13,14 +12,8 @@ export interface PageMetaInfo {
   readonly description: string;
 }
 
-const NAMED = [
-  'description',
-  'twitter:card',
-  'twitter:title',
-  'twitter:description',
-  'twitter:image',
-];
-const PROPERTIES = ['og:type', 'og:url', 'og:title', 'og:description', 'og:image'];
+const NAMED = ['description', 'twitter:card', 'twitter:title', 'twitter:description'];
+const PROPERTIES = ['og:type', 'og:url', 'og:title', 'og:description'];
 
 /**
  * Description, Open Graph and Twitter card tags and the canonical link for an indexable page.
@@ -39,14 +32,12 @@ export class PageMeta {
       'twitter:card': 'summary',
       'twitter:title': title,
       'twitter:description': description,
-      'twitter:image': PREVIEW_IMAGE,
     };
     const properties: Record<string, string> = {
       'og:type': 'website',
       'og:url': url,
       'og:title': title,
       'og:description': description,
-      'og:image': PREVIEW_IMAGE,
     };
     for (const name of NAMED) this.meta.updateTag({ name, content: named[name] });
     for (const property of PROPERTIES) {
