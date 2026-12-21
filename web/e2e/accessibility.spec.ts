@@ -3,7 +3,7 @@ import { capsule, dock, openDock, waitForHeadingFocus } from './dock-helpers';
 import { expect, test } from './fixtures';
 
 /**
- * Home, one Case Study, the Project Page and 404, both themes, dock open and closed; 404 has no dock (spec §5).
+ * Home, one Case Study, two Project Pages (without and with a Live Demo) and 404, both themes, dock open and closed; 404 has no dock (spec §5).
  * `focusesHeading`: the page focuses its <h1> once hydrated, so the test waits for that first,
  * or it could pull focus out of (and close) the dock.
  */
@@ -18,6 +18,12 @@ const pages = [
   {
     name: 'Project',
     path: '/projects/portfolio',
+    dockStates: ['closed', 'open'],
+    focusesHeading: true,
+  },
+  {
+    name: 'Project with a Live Demo',
+    path: '/projects/mern-auth',
     dockStates: ['closed', 'open'],
     focusesHeading: true,
   },

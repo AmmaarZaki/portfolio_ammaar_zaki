@@ -21,6 +21,12 @@ describe('Server routes', () => {
     expect(route?.renderMode).toBe(RenderMode.Prerender);
     const params =
       route && 'getPrerenderParams' in route ? await route.getPrerenderParams() : undefined;
-    expect(params).toEqual([{ slug: 'portfolio' }]);
+    expect(params).toEqual([
+      { slug: 'portfolio' },
+      { slug: 'chat-app' },
+      { slug: 'image-classifier' },
+      { slug: 'mern-auth' },
+      { slug: 'mern-product-catalogue' },
+    ]);
   });
 });

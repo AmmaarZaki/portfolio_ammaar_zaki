@@ -37,6 +37,34 @@ const pages = [
     description:
       'How ammaarzaki.com is built: Angular 21 on Azure Static Web Apps, a .NET 10 API in Docker on Azure Container Apps, email through Azure Communication Services, and GitHub Actions deploys signed in with OIDC.',
   },
+  {
+    path: '/projects/chat-app',
+    url: 'https://ammaarzaki.com/projects/chat-app',
+    title: 'Python Chat App · Ammaar Zaki',
+    description:
+      'A real-time group chat built with Python, Flask and Socket.IO: every visitor gets a name and an avatar, and messages, joins and name changes reach everyone at once.',
+  },
+  {
+    path: '/projects/image-classifier',
+    url: 'https://ammaarzaki.com/projects/image-classifier',
+    title: 'CNN Image Classifier · Ammaar Zaki',
+    description:
+      'A small convolutional neural network trained from scratch on CIFAR-10 with PyTorch, served as a Streamlit app: upload a photo and see how confident it is in each of ten classes.',
+  },
+  {
+    path: '/projects/mern-auth',
+    url: 'https://ammaarzaki.com/projects/mern-auth',
+    title: 'MERN Authentication · Ammaar Zaki',
+    description:
+      'Authentication built on MongoDB, Express, React and Node: email verification, login with a JWT cookie, password reset, account deletion, reCAPTCHA and six transactional emails.',
+  },
+  {
+    path: '/projects/mern-product-catalogue',
+    url: 'https://ammaarzaki.com/projects/mern-product-catalogue',
+    title: 'MERN Product Catalogue · Ammaar Zaki',
+    description:
+      'A create, read, update and delete app built on MongoDB, Express, React and Node: a REST API for products, with a Chakra UI front end that updates as you add, edit and delete them.',
+  },
 ];
 
 /** Link-preview crawlers don't run scripts, so the tags must be in the prerendered HTML. */

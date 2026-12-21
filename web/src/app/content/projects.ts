@@ -1,11 +1,17 @@
 /**
  * Projects copy. Signed off in sections.md (2026-12-15). Five chips per card at most.
- * The Ammaar Zaki Portfolio card: signed off in .scratch/portfolio/projects/portfolio.md (2026-12-19).
+ * Cards with a Project Page: signed off in .scratch/portfolio/projects/*.md (2026-12-19 and 2026-12-21).
  */
 import { ExternalLink } from './site';
 
-/** Projects that have a Project Page. Prerender reads this list too. */
-export const PROJECT_PAGE_SLUGS = ['portfolio'] as const;
+/** Projects that have a Project Page, in card order: the pager follows it. Prerender reads it too. */
+export const PROJECT_PAGE_SLUGS = [
+  'portfolio',
+  'chat-app',
+  'image-classifier',
+  'mern-auth',
+  'mern-product-catalogue',
+] as const;
 
 export type ProjectPageSlug = (typeof PROJECT_PAGE_SLUGS)[number];
 
@@ -49,10 +55,11 @@ export const PROJECTS: readonly Project[] = [
   {
     name: 'Python Chat App',
     blurb:
-      'Real-time group chat: messages reach everyone connected instantly, and each visitor picks a display name.',
+      'Real-time group chat: messages reach everyone connected instantly, and each visitor gets a name they can change.',
     chips: ['Python', 'Flask', 'Socket.IO'],
     code: repo('python-chat-app'),
     demo: { label: LIVE_DEMO, url: 'https://python-chat-app-dlqp.onrender.com', note: WAKE_NOTE },
+    page: 'chat-app',
   },
   {
     name: 'CNN Image Classifier',
@@ -65,6 +72,7 @@ export const PROJECTS: readonly Project[] = [
       url: 'https://cnn-image-classification-xgnk.onrender.com/',
       note: WAKE_NOTE,
     },
+    page: 'image-classifier',
   },
   {
     name: 'MERN Authentication',
@@ -72,12 +80,16 @@ export const PROJECTS: readonly Project[] = [
       'Sign-up with email verification, login, password reset and account deletion, each with its own transactional email, behind reCAPTCHA.',
     chips: ['React', 'Node', 'Express', 'MongoDB', 'Tailwind'],
     code: repo('mern-web-auth'),
+    demo: { label: LIVE_DEMO, url: 'https://mern-web-auth.onrender.com', note: WAKE_NOTE },
+    page: 'mern-auth',
   },
   {
     name: 'MERN Product Catalogue',
     blurb: 'Create, update and delete products, all listed on a single home page.',
     chips: ['React', 'Node', 'Express', 'MongoDB', 'Chakra UI'],
     code: repo('mern-prod-web'),
+    demo: { label: LIVE_DEMO, url: 'https://mern-prod-web.onrender.com/', note: WAKE_NOTE },
+    page: 'mern-product-catalogue',
   },
 ];
 

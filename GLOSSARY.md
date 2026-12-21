@@ -31,8 +31,12 @@ A written account of confidential professional work (problem, approach, stack, o
 _Avoid_: Project (when the work is confidential), portfolio piece
 
 **Project**:
-Public work with a link to a repository or a live demo. A **Project** never belongs to a **Role**.
+Public work with a link to its repository, and sometimes a **Live Demo**. A **Project** never belongs to a **Role**.
 _Avoid_: Side project, case study, showcase
+
+**Live Demo**:
+A running copy of a **Project** that visitors can try for themselves. A **Project** has at most one. It may be asleep and take a while to wake. The Ammaar Zaki Portfolio has none, because the site itself is the running copy.
+_Avoid_: Demo site, deployment, preview
 
 **Project Page**:
 An optional page with a written account of one **Project**: why it was built, how it works and how it is hosted. A **Project** has at most one **Project Page**. Unlike a **Case Study**, it describes public work, so nothing in it is anonymised.

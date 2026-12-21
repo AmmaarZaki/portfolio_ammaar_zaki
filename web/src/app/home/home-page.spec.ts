@@ -94,7 +94,7 @@ describe('HomePage', () => {
     }
   });
 
-  it('given Projects, then each card links to its repo and only the two Python apps have demos', async () => {
+  it('given Projects, then each card opens its Project Page and links its repo, and every Project but the portfolio has a Live Demo', async () => {
     const page = await render();
 
     const projects = section(page, 'projects');
@@ -102,15 +102,21 @@ describe('HomePage', () => {
     expect(hrefs).toEqual([
       '/projects/portfolio',
       'https://github.com/AmmaarZaki/portfolio_ammaar_zaki',
+      '/projects/chat-app',
       'https://github.com/AmmaarZaki/python-chat-app',
       'https://python-chat-app-dlqp.onrender.com',
+      '/projects/image-classifier',
       'https://github.com/AmmaarZaki/cnn-image-classification',
       'https://cnn-image-classification-xgnk.onrender.com/',
+      '/projects/mern-auth',
       'https://github.com/AmmaarZaki/mern-web-auth',
+      'https://mern-web-auth.onrender.com',
+      '/projects/mern-product-catalogue',
       'https://github.com/AmmaarZaki/mern-prod-web',
+      'https://mern-prod-web.onrender.com/',
     ]);
     expect(projects.textContent).toContain('Things I build outside work to try other stacks.');
-    expect(projects.querySelectorAll('.wake')).toHaveLength(2);
+    expect(projects.querySelectorAll('.wake')).toHaveLength(4);
     // Every repo link is the GitHub-logo button, named for screen readers.
     const repoLinks = [...projects.querySelectorAll('app-github-link a')];
     expect(repoLinks).toHaveLength(5);
@@ -133,8 +139,9 @@ describe('HomePage', () => {
     expect(described(link, 'aria-labelledby')).toBe('Ammaar Zaki Portfolio');
     expect(described(link, 'aria-describedby')).toContain('This site:');
     expect(first.textContent).toContain('Read more →');
-    // The other cards have no Project Page.
-    expect(section(page, 'projects').querySelectorAll('a.card-title')).toHaveLength(1);
+    // Every card has a Project Page.
+    expect(section(page, 'projects').querySelectorAll('a.card-title')).toHaveLength(5);
+    expect(section(page, 'projects').querySelectorAll('.read-more')).toHaveLength(5);
   });
 
   it('given Skills, then there are three groups', async () => {
