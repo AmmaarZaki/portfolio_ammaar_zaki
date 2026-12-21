@@ -20,7 +20,7 @@ describe('Project Page', () => {
 
   afterEach(() => document.body.replaceChildren());
 
-  it('given the portfolio, then the header shows the title, summary and chips, and no GitHub button or fact strip', async () => {
+  it('given the portfolio, then the header shows the title, summary, chips and GitHub button, with no Live Demo or fact strip', async () => {
     const page = await open('/projects/portfolio');
 
     expect(text(page.querySelector('h1'))).toBe('Ammaar Zaki Portfolio');
@@ -34,11 +34,16 @@ describe('Project Page', () => {
       'Bicep',
       'GitHub Actions',
     ]);
-    expect(page.querySelector('article app-github-link')).toBeNull();
+    const repo = header.querySelector('app-github-link a')!;
+    expect(repo.getAttribute('href')).toBe('https://github.com/AmmaarZaki/portfolio_ammaar_zaki');
+    expect(repo.getAttribute('aria-label')).toBe('View code on GitHub');
+    expect(repo.getAttribute('target')).toBe('_blank');
+    expect(header.querySelectorAll('a')).toHaveLength(1);
+    expect(header.querySelector('.note')).toBeNull();
     expect(page.querySelector('app-fact-strip')).toBeNull();
   });
 
-  it('given the portfolio, then the sections come in order, with the diagram first in Architecture, and no pager', async () => {
+  it('given the portfolio, then the sections come in order, with the diagram first in Architecture', async () => {
     const page = await open('/projects/portfolio');
 
     const headings = [...page.querySelectorAll('article h2')];
@@ -54,7 +59,6 @@ describe('Project Page', () => {
     expect(architecture.nextElementSibling?.matches('[data-diagram]')).toBe(true);
     expect(page.querySelectorAll('[data-diagram]')).toHaveLength(1);
     expect(text(page.querySelector('article code'))).toBe('main');
-    expect(page.querySelector('.pager')).toBeNull();
   });
 
   it('given the portfolio, then the top bar shows "Back to home" and the tab title names the Project', async () => {
@@ -62,6 +66,97 @@ describe('Project Page', () => {
 
     expect(text(page.querySelector('header a.back'))).toBe('← Back to home');
     expect(document.title).toBe('Ammaar Zaki Portfolio · Ammaar Zaki');
+  });
+
+  it('given the Python Chat App, then the header has its GitHub button, Live Demo and wake note', async () => {
+    const page = await open('/projects/chat-app');
+
+    expect(text(page.querySelector('h1'))).toBe('Python Chat App');
+    const header = page.querySelector('article header')!;
+    expect([...header.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      'https://github.com/AmmaarZaki/python-chat-app',
+      'https://python-chat-app-dlqp.onrender.com',
+    ]);
+    const demo = header.querySelector('a.btn')!;
+    expect(text(demo)).toBe('Live demo ↗');
+    expect(demo.getAttribute('target')).toBe('_blank');
+    expect([...header.querySelectorAll('.note')].map(text)).toEqual([
+      'Demo may take ~1 min to wake',
+    ]);
+    expect(page.querySelector('[data-diagram]')).toBeNull();
+  });
+
+  it('given MERN Authentication, then a second note under the Live Demo warns about real email and deletion', async () => {
+    const page = await open('/projects/mern-auth');
+
+    expect([...page.querySelectorAll('article header .note')].map(text)).toEqual([
+      'Demo may take ~1 min to wake',
+      'Sign-up emails your real address · accounts are deleted 13 to 26 minutes after you log in',
+    ]);
+  });
+
+  for (const slug of ['chat-app', 'image-classifier', 'mern-auth', 'mern-product-catalogue']) {
+    it(`given /projects/${slug}, then its sections run from "Why I built it" to "What I'd do differently", ending in a list`, async () => {
+      const page = await open(`/projects/${slug}`);
+
+      expect([...page.querySelectorAll('article h2')].map(text)).toEqual([
+        'Why I built it',
+        'What it does',
+        'How it works',
+        'Hosting',
+        "What I'd do differently",
+      ]);
+      const points = page.querySelectorAll('article ul.points li');
+      expect(points.length).toBeGreaterThan(0);
+      expect(points[0].querySelector('strong')).not.toBeNull();
+    });
+  }
+
+  it('given the portfolio, then the pager has Next to the Python Chat App and no Previous', async () => {
+    const page = await open('/projects/portfolio');
+
+    const pager = page.querySelector('nav.pager')!;
+    expect(pager.getAttribute('aria-label')).toBe('Projects');
+    const links = [...pager.querySelectorAll('a')];
+    expect(links.map(text)).toEqual(['Next →']);
+    expect(links[0].getAttribute('href')).toBe('/projects/chat-app');
+    expect(links[0].getAttribute('aria-label')).toBe('Next project: Python Chat App');
+  });
+
+  it('given a page in the middle, then the pager has Previous on the left and Next on the right, named for their pages', async () => {
+    const page = await open('/projects/image-classifier');
+
+    const links = [...page.querySelectorAll('nav.pager a')];
+    expect(links.map(text)).toEqual(['← Previous', 'Next →']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/projects/chat-app',
+      '/projects/mern-auth',
+    ]);
+    expect(links.map((a) => a.getAttribute('aria-label'))).toEqual([
+      'Previous project: Python Chat App',
+      'Next project: MERN Authentication',
+    ]);
+    // Back lives only in the top bar.
+    expect(page.querySelector('nav.pager a.back')).toBeNull();
+  });
+
+  it('given the last page, then the pager has Previous only', async () => {
+    const page = await open('/projects/mern-product-catalogue');
+
+    const links = [...page.querySelectorAll('nav.pager a')];
+    expect(links.map(text)).toEqual(['← Previous']);
+    expect(links[0].getAttribute('aria-label')).toBe('Previous project: MERN Authentication');
+  });
+
+  it('when Next is followed, then the next Project Page opens with its heading focused', async () => {
+    const page = await open('/projects/portfolio');
+
+    page.querySelector<HTMLAnchorElement>('nav.pager a')!.click();
+    await fixture.whenStable();
+
+    expect(text(page.querySelector('h1'))).toBe('Python Chat App');
+    expect(document.activeElement).toBe(page.querySelector('h1'));
+    expect(document.title).toBe('Python Chat App · Ammaar Zaki');
   });
 
   it('given an unknown Project Page, then the 404 page shows', async () => {

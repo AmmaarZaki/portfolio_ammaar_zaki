@@ -115,4 +115,30 @@ describe('BackNavigation', () => {
 
     expect(back.top()).toEqual({ label: '← Back to home', href: '/#projects' });
   });
+
+  it('given a Project Page opened from home and two more through the pager, then the top link goes back past all three', async () => {
+    await go('/');
+    await go('/projects/portfolio');
+    await go('/projects/chat-app');
+    await go('/projects/image-classifier');
+
+    expect(back.top()).toEqual({ label: '← Back to home', href: '/', historySteps: 3 });
+  });
+
+  it('given a direct arrival at a Project Page and a move through the pager, then the top link still goes to home at Projects', async () => {
+    await go('/projects/mern-auth');
+    await go('/projects/mern-product-catalogue');
+
+    expect(back.top()).toEqual({ label: '← Back to home', href: '/#projects' });
+  });
+
+  it('given the visitor went home and opened another Project Page, then its top link starts again from home', async () => {
+    await go('/');
+    await go('/projects/portfolio');
+    await go('/projects/chat-app');
+    await go('/');
+    await go('/projects/mern-auth');
+
+    expect(back.top()).toEqual({ label: '← Back to home', href: '/', historySteps: 1 });
+  });
 });

@@ -16,24 +16,24 @@ export interface BackLink {
   readonly historySteps?: number;
 }
 
-/** Where the visitor is, and the Case Studies they walked through to get here. */
+/** Where the visitor is, and the Case Studies or Project Pages they walked through to get here. */
 interface Place {
   readonly page: 'home' | 'case-study' | 'project' | 'other';
   /** Case Studies opened in a row, oldest first; the last is the current page. */
   readonly trail: readonly CaseStudySlug[];
-  /** The first Case Study in the trail, or the Project Page, was opened from home. */
+  /** Project Pages opened in a row through the pager, oldest first; the last is the current page. */
+  readonly projects: readonly ProjectPageSlug[];
+  /** The first page in the trail was opened from home. */
   readonly fromHome: boolean;
-  /** On a Project Page: which one. */
-  readonly project?: ProjectPageSlug;
 }
 
-const ELSEWHERE: Place = { page: 'other', trail: [], fromHome: false };
+const ELSEWHERE: Place = { page: 'other', trail: [], projects: [], fromHome: false };
 const HOME_AT_EXPERIENCE: BackLink = { label: CASE_STUDY_LABELS.backToHome, href: '/#experience' };
 const HOME_AT_PROJECTS: BackLink = { label: CASE_STUDY_LABELS.backToHome, href: '/#projects' };
 
 /**
  * Owns the Case Study and Project Page Back links (spec §3.4). It remembers, per history entry (the
- * router's navigation id), the trail of Case Studies since home, so browser Back and Forward
+ * router's navigation id), the trail of Case Studies or Project Pages since home, so browser Back and Forward
  * restore the right labels. Going back through history lets the router's in-memory scrolling
  * put home back where the visitor left it.
  */
@@ -49,10 +49,10 @@ export class BackNavigation {
 
   /** Top left: home, where the visitor left it; home at Experience after a direct arrival. */
   readonly top = computed<BackLink>(() => {
-    const { page, trail, fromHome } = this.place();
+    const { page, trail, projects, fromHome } = this.place();
     if (page === 'project') {
       return fromHome
-        ? { label: CASE_STUDY_LABELS.backToHome, href: '/', historySteps: 1 }
+        ? { label: CASE_STUDY_LABELS.backToHome, href: '/', historySteps: projects.length }
         : HOME_AT_PROJECTS;
     }
     return fromHome
@@ -94,26 +94,24 @@ export class BackNavigation {
         this.placesByNavigationId.set(event.id, place);
         this.place.set(place);
         if (place.page === 'home' && left.fromHome) {
-          if (left.page === 'project' && left.project) this.focusProjectCard(left.project);
+          if (left.page === 'project' && left.projects.length)
+            this.focusProjectCard(left.projects[0]);
           else if (left.trail.length) this.focusCard(left.trail[0]);
         }
-        this.cameBackFrom =
-          restoredId !== undefined && place.page === 'case-study' && left.page === 'case-study'
-            ? left.trail.at(-1)
-            : undefined;
+        this.cameBackFrom = restoredId === undefined ? undefined : pathLeftFor(left, place);
       }
     });
   }
 
-  /** Set when browser history (Back or Forward) moved from one Case Study to another. */
-  private cameBackFrom: CaseStudySlug | undefined;
+  /** Set when browser history (Back or Forward) moved between two Case Studies or two Project Pages. */
+  private cameBackFrom: string | undefined;
 
   /**
-   * The Case Study the visitor just left through history, if any. History restores the scroll to
-   * the pager they left from, so the Case Study page focuses the pager link back to that Case
-   * Study (Next after a Back, Back after a Forward) instead of its off-screen <h1>.
+   * The path of the Case Study or Project Page the visitor just left through history, if it was
+   * the same kind of page as this one. History restores the scroll to the pager they left from, so
+   * the page focuses the pager link back to where they were instead of its off-screen <h1>.
    */
-  historyReturnFrom(): CaseStudySlug | undefined {
+  historyReturnFrom(): string | undefined {
     return this.cameBackFrom;
   }
 
@@ -168,16 +166,33 @@ function pageAt(url: UrlTree): Page {
   return { kind: 'other' };
 }
 
+/** The page left, when history moved between two pages of the same kind that have a pager. */
+function pathLeftFor(left: Place, now: Place): string | undefined {
+  if (left.page === 'case-study' && now.page === 'case-study') {
+    const slug = left.trail.at(-1);
+    return slug && `/case-studies/${slug}`;
+  }
+  if (left.page === 'project' && now.page === 'project') {
+    const slug = left.projects.at(-1);
+    return slug && `/projects/${slug}`;
+  }
+  return undefined;
+}
+
 /** The place reached by following a link from `from` to `to`. */
 function placeAfterNavigating(from: Place, to: Page): Place {
-  if (to.kind === 'home') return { page: 'home', trail: [], fromHome: false };
+  if (to.kind === 'home') return { ...ELSEWHERE, page: 'home' };
   if (to.kind === 'other') return ELSEWHERE;
   if (to.kind === 'project') {
-    return { page: 'project', trail: [], fromHome: from.page === 'home', project: to.slug };
+    if (from.page === 'project') {
+      return { ...from, projects: [...from.projects, to.slug] };
+    }
+    return { ...ELSEWHERE, page: 'project', projects: [to.slug], fromHome: from.page === 'home' };
   }
-  if (from.page === 'home') return { page: 'case-study', trail: [to.slug], fromHome: true };
+  if (from.page === 'home')
+    return { ...ELSEWHERE, page: 'case-study', trail: [to.slug], fromHome: true };
   if (from.page === 'case-study') {
-    return { page: 'case-study', trail: [...from.trail, to.slug], fromHome: from.fromHome };
+    return { ...from, trail: [...from.trail, to.slug] };
   }
-  return { page: 'case-study', trail: [to.slug], fromHome: false };
+  return { ...ELSEWHERE, page: 'case-study', trail: [to.slug] };
 }

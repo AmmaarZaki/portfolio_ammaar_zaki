@@ -18,6 +18,77 @@ test.describe('Project Page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(TITLE);
   });
 
+  for (const [slug, title] of [
+    ['chat-app', 'Python Chat App'],
+    ['image-classifier', 'CNN Image Classifier'],
+    ['mern-auth', 'MERN Authentication'],
+    ['mern-product-catalogue', 'MERN Product Catalogue'],
+  ]) {
+    test(`given /projects/${slug}, then it is prerendered and served with status 200`, async ({
+      request,
+    }) => {
+      const raw = await request.get(`/projects/${slug}`);
+      expect(raw.status()).toBe(200);
+      expect(raw.headers()['cache-control']).toBe('no-cache');
+      expect(await raw.text()).toContain(`>${title}</h1>`);
+    });
+  }
+
+  test('when a MERN card is clicked on home, then its Project Page opens with its Live Demo in the header', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    await page.getByRole('link', { name: 'MERN Authentication' }).click();
+
+    await expect(page).toHaveURL('/projects/mern-auth');
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    const header = page.locator('article header');
+    await expect(header.getByRole('link', { name: 'View code on GitHub' })).toHaveAttribute(
+      'href',
+      'https://github.com/AmmaarZaki/mern-web-auth',
+    );
+    await expect(header.getByRole('link', { name: 'Live demo ↗' })).toHaveAttribute(
+      'href',
+      'https://mern-web-auth.onrender.com',
+    );
+  });
+
+  test('given a Project Page reached through Next, when browser Back is pressed, then the previous page has its Next link focused', async ({
+    page,
+  }) => {
+    await page.goto('/projects/portfolio');
+    const pager = page.getByRole('navigation', { name: 'Projects' });
+
+    await pager.getByRole('link', { name: 'Next project: Python Chat App' }).click();
+    await expect(page).toHaveURL('/projects/chat-app');
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await page.goBack();
+
+    await expect(page).toHaveURL('/projects/portfolio');
+    await expect(pager.getByRole('link', { name: 'Next project: Python Chat App' })).toBeFocused();
+  });
+
+  test('given a Project Page opened from home and two more through the pager, when the top-left Back is followed, then home is back with the first card focused', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const card = page.getByRole('link', { name: TITLE });
+    await card.scrollIntoViewIfNeeded();
+    const scrollY = await page.evaluate(() => window.scrollY);
+
+    await card.click();
+    const pager = page.getByRole('navigation', { name: 'Projects' });
+    await pager.getByRole('link', { name: 'Next project: Python Chat App' }).click();
+    await pager.getByRole('link', { name: 'Next project: CNN Image Classifier' }).click();
+    await expect(page).toHaveURL('/projects/image-classifier');
+    await page.getByRole('banner').getByRole('link', { name: '← Back to home' }).click();
+
+    await expect(page).toHaveURL('/');
+    await expect(card).toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollY);
+  });
+
   test('given an unknown Project Page, then the 404 page is served with status 404', async ({
     page,
   }) => {

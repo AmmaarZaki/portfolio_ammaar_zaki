@@ -122,9 +122,9 @@ export class CaseStudyPage {
     this.paramMap.pipe(takeUntilDestroyed()).subscribe(() =>
       afterNextRender(
         () => {
-          const leftSlug = this.backNavigation.historyReturnFrom();
-          const pagerLink = leftSlug
-            ? host.querySelector<HTMLElement>(`.pager a[href="/case-studies/${leftSlug}"]`)
+          const leftPath = this.backNavigation.historyReturnFrom();
+          const pagerLink = leftPath
+            ? host.querySelector<HTMLElement>(`.pager a[href="${leftPath}"]`)
             : null;
           if (pagerLink) pagerLink.focus({ preventScroll: true });
           else host.querySelector<HTMLElement>('h1')?.focus();

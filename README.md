@@ -6,7 +6,7 @@ Source for [ammaarzaki.com](https://ammaarzaki.com), Ammaar Zaki's portfolio.
 
 Live at **[https://ammaarzaki.com](https://ammaarzaki.com)**.
 
-It's the portfolio of Ammaar Zaki, a software engineer who builds enterprise web applications in .NET and Angular. One home page has an intro, About, Experience, Projects, Skills, Education and a contact form, with links to LinkedIn and GitHub. Each Case Study gets its own page: a written account of work he helped deliver with his teams. Case Studies are anonymised, so no Client or sector is named (see [ADR 0003](docs/adr/0003-case-studies-are-anonymised.md)). A Project can have a Project Page too: this site's own, at `/projects/portfolio`, explains how it is built and hosted. There are no analytics, no cookies and no storage of any kind.
+It's the portfolio of Ammaar Zaki, a software engineer who builds enterprise web applications in .NET and Angular. One home page has an intro, About, Experience, Projects, Skills, Education and a contact form, with links to LinkedIn and GitHub. Each Case Study gets its own page: a written account of work he helped deliver with his teams. Case Studies are anonymised, so no Client or sector is named (see [ADR 0003](docs/adr/0003-case-studies-are-anonymised.md)). Every Project has a Project Page too, at `/projects/<slug>`: why it was built, how it works and how it is hosted, with a link to its repo and, where there is one, its Live Demo. This site's own, at `/projects/portfolio`, explains how the site is built and hosted. There are no analytics, no cookies and no storage of any kind.
 
 ## Stack and architecture
 
@@ -136,11 +136,11 @@ What runs:
 - `e2e/not-found.spec.ts`: the 404 page and the trailing-slash redirect.
 - `e2e/link-previews.spec.ts`: description, Open Graph and Twitter tags and the canonical link in the prerendered HTML, robots.txt, the sitemap and the icons.
 - `e2e/case-studies.spec.ts`: prerendered Case Study pages, opening one from its card, Next wrapping round, and the wide and narrow diagrams.
-- `e2e/project-page.spec.ts`: the prerendered Project Page, opening it from its card (name or anywhere on the card), the card's GitHub button opening a new tab, Back to home at the same scroll position, and the wide and narrow diagrams.
+- `e2e/project-page.spec.ts`: every Project Page prerendered, opening one from its card (name or anywhere on the card), the card's GitHub button opening a new tab, the Live Demo in a page's header, the Previous/Next pager (and browser Back focusing the pager link), Back to home at the same scroll position, and the wide and narrow diagrams.
 - `e2e/back-navigation.spec.ts`: the top and bottom Back links, and home coming back at the same scroll position with the card focused.
 - `e2e/dock.spec.ts`: the dock by mouse, keyboard and touch, focus that arrives before the page hydrates, the scroll spy, and links from a Case Study.
 - `e2e/contact-form.spec.ts`: the contact form's confirmation and error states (API mocked), and axe on its error messages in both themes.
-- `e2e/accessibility.spec.ts`: axe (`@axe-core/playwright`) on home, one Case Study, the Project Page and 404 in both themes, with the dock open and closed (404 has no dock). Any violation fails.
+- `e2e/accessibility.spec.ts`: axe (`@axe-core/playwright`) on home, one Case Study, two Project Pages (one with a Live Demo) and 404 in both themes, with the dock open and closed (404 has no dock). Any violation fails.
 - Every test fails if the browser console reports a Content Security Policy violation (`e2e/fixtures.ts`). Import `test` and `expect` from `./fixtures`, not from `@playwright/test`.
 
 **Why not `swa start`?** The spec planned to serve the build with the Static Web Apps CLI emulator. Its v2.1.0 release doesn't follow the config: it applies the 404 rewrite to the first request only and shows its own 404 page after that, and it gets `trailingSlash: "never"` backwards (it redirects `/404` to `/404/`). Following the spec's fallback, `e2e/static-server.mjs` is a small Node server that reads the same `staticwebapp.config.json` and applies its `globalHeaders`, route headers, 404 override and trailing-slash rule. Playwright starts it on port 4280. To try the emulator again later: `npx @azure/static-web-apps-cli start dist/portfolio/browser`.
