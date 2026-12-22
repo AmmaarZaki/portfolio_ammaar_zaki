@@ -5,7 +5,7 @@ const pages = [
   {
     path: '/',
     url: 'https://ammaarzaki.com/',
-    title: 'Ammaar Zaki · Software Engineer',
+    title: 'Ammaar Zaki · Software Engineer · .NET · Angular · Azure',
     description:
       'Software engineer with five years building enterprise .NET and Angular web applications in the UK. Relocating to Malaysia, available from March 2027.',
   },
