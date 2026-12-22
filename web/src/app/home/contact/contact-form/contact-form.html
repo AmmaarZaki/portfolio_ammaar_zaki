@@ -1,0 +1,84 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="field">
+    <label for="contact-name">{{ copy.labels.name }}</label>
+    <input
+      id="contact-name"
+      formControlName="name"
+      autocomplete="name"
+      aria-required="true"
+      [maxlength]="limits.name"
+      [attr.aria-invalid]="showError('name')"
+      [attr.aria-describedby]="showError('name') ? 'contact-name-error' : null"
+    />
+    @if (showError('name')) {
+      <p class="error" id="contact-name-error">{{ copy.errors.name }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label for="contact-email">{{ copy.labels.email }}</label>
+    <input
+      id="contact-email"
+      type="email"
+      formControlName="email"
+      autocomplete="email"
+      aria-required="true"
+      [maxlength]="limits.email"
+      [attr.aria-invalid]="showError('email')"
+      [attr.aria-describedby]="showError('email') ? 'contact-email-error' : null"
+    />
+    @if (showError('email')) {
+      <p class="error" id="contact-email-error">{{ copy.errors.email }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label for="contact-company"
+      >{{ copy.labels.company }} <span class="muted">{{ copy.labels.companyHint }}</span></label
+    >
+    <input
+      id="contact-company"
+      formControlName="company"
+      autocomplete="organization"
+      [maxlength]="limits.company"
+    />
+  </div>
+
+  <div class="field">
+    <label for="contact-message">{{ copy.labels.message }}</label>
+    <textarea
+      id="contact-message"
+      formControlName="message"
+      aria-required="true"
+      [maxlength]="limits.message"
+      [attr.aria-invalid]="showError('message')"
+      [attr.aria-describedby]="showError('message') ? 'contact-message-error' : null"
+    ></textarea>
+    @if (showError('message')) {
+      <p class="error" id="contact-message-error">{{ copy.errors.message }}</p>
+    }
+  </div>
+
+  <!-- Honeypot: off-screen, not display:none, so bots still fill it in. -->
+  <div class="hp" aria-hidden="true">
+    <input name="website" formControlName="website" autocomplete="off" tabindex="-1" />
+  </div>
+
+  <button type="submit" class="primary" [disabled]="state() === 'sending'">
+    {{ state() === 'sending' ? copy.sending : copy.send }}
+  </button>
+
+  <p class="status" [class.ok]="state() === 'sent'" role="status">
+    @switch (state()) {
+      @case ('sent') {
+        {{ copy.sent }}
+      }
+      @case ('failed') {
+        {{ copy.failed }}
+      }
+      @case ('rate-limited') {
+        {{ copy.rateLimited }}
+      }
+    }
+  </p>
+</form>

@@ -1,0 +1,9 @@
+<header class="top-bar">
+  @if (backToHome()) {
+    @let link = back.top();
+    <a class="back" [href]="link.href" (click)="back.follow(link, $event)">{{ link.label }}</a>
+  } @else {
+    <span class="name" aria-hidden="true">{{ name }}</span>
+  }
+  <app-theme-toggle />
+</header>

@@ -1,0 +1,102 @@
+app-diagram-figure {
+  display: block;
+}
+
+app-diagram-figure figure {
+  container: diagram / inline-size;
+  margin: 0.5rem 0 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+/* The diagram components' host elements. */
+app-diagram-figure figure > :not(svg, figcaption) {
+  display: block;
+}
+
+app-diagram-figure .markers {
+  position: absolute;
+}
+
+app-diagram-figure marker path {
+  fill: var(--muted);
+}
+
+/* Both drawings: shown at most at their natural width, never scaled up. */
+app-diagram-figure svg[role='img'] {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+app-diagram-figure svg.wide {
+  max-width: 600px;
+}
+
+app-diagram-figure svg.narrow {
+  display: none;
+  max-width: 330px;
+}
+
+@container diagram (max-width: 520px) {
+  app-diagram-figure svg.wide {
+    display: none;
+  }
+
+  app-diagram-figure svg.narrow {
+    display: block;
+  }
+}
+
+app-diagram-figure rect {
+  fill: var(--bg);
+  stroke: var(--line);
+}
+
+app-diagram-figure svg text {
+  fill: var(--text);
+  font:
+    14px 'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  text-anchor: middle;
+}
+
+app-diagram-figure svg.narrow text {
+  font-size: 13px;
+}
+
+app-diagram-figure svg text.sub,
+app-diagram-figure svg text.edge-label {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+app-diagram-figure svg.narrow text.sub,
+app-diagram-figure svg.narrow text.edge-label {
+  font-size: 11px;
+}
+
+app-diagram-figure svg text.edge-label {
+  font-style: italic;
+  text-anchor: end;
+}
+
+/* A label to the right of a vertical edge. */
+app-diagram-figure svg text.edge-label.start {
+  text-anchor: start;
+}
+
+app-diagram-figure svg[role='img'] path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+app-diagram-figure svg[role='img'] path.arrow {
+  marker-end: url(#diagram-arrow);
+}

@@ -1,0 +1,8 @@
+<p class="title">{{ role().title }}</p>
+<p class="muted">{{ role().dates }}</p>
+<ul>
+  @for (highlight of role().highlights; track $index) {
+    <li>{{ highlight }}</li>
+  }
+</ul>
+<ng-content />

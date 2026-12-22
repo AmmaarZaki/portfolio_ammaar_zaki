@@ -1,0 +1,34 @@
+@let cs = caseStudy();
+<article>
+  <header class="head">
+    <h1 id="main-heading" tabindex="-1">{{ cs.title }}</h1>
+    <p class="summary">{{ cs.summary }}</p>
+    <app-fact-strip [facts]="cs.facts" />
+    <ul class="chips" role="list">
+      @for (chip of cs.chips; track chip) {
+        <li class="chip">{{ chip }}</li>
+      }
+    </ul>
+  </header>
+  @for (section of sections(); track section.key) {
+    <h2>{{ section.heading }}</h2>
+    @if (section.key === 'architecture') {
+      <div class="diagram-slot" data-diagram>
+        <app-diagram-figure [slug]="cs.slug" [alt]="cs.diagramAlt" />
+      </div>
+    }
+    @for (paragraph of section.paragraphs; track $index) {
+      <p>
+        @for (run of paragraph; track $index) {
+          @if ($odd) {
+            <code>{{ run }}</code>
+          } @else {
+            {{ run }}
+          }
+        }
+      </p>
+    }
+  }
+</article>
+@let around = neighbours();
+<app-pager name="Case Studies" [previous]="around.previous" [next]="around.next" />

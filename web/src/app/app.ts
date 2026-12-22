@@ -9,29 +9,8 @@ import { TopBar } from './shell/top-bar/top-bar';
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, SkipLink, TopBar, Dock],
-  template: `
-    <app-skip-link />
-    <app-top-bar />
-    @if (showDock()) {
-      <app-dock />
-    }
-    <main>
-      <router-outlet />
-    </main>
-  `,
-  styles: `
-    main {
-      max-width: 820px;
-      margin: 0 auto;
-      padding: 0 1.5rem 7rem;
-    }
-
-    @media (max-width: 600px) {
-      main {
-        padding-inline: 1rem;
-      }
-    }
-  `,
+  templateUrl: './app.html',
+  styleUrl: './app.css',
 })
 export class AppShell {
   private readonly routeData = injectShellRouteData();

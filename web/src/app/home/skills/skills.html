@@ -1,0 +1,10 @@
+<app-home-section headingId="skills" [heading]="heading">
+  @for (group of groups; track group.name) {
+    <h3 class="muted">{{ group.name }}</h3>
+    <ul class="chips" role="list">
+      @for (skill of group.skills; track skill) {
+        <li class="chip">{{ skill }}</li>
+      }
+    </ul>
+  }
+</app-home-section>

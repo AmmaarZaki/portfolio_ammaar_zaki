@@ -12,42 +12,8 @@ import { ThemeToggle } from '../theme-toggle/theme-toggle';
   selector: 'app-top-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ThemeToggle],
-  template: `
-    <header class="top-bar">
-      @if (backToHome()) {
-        @let link = back.top();
-        <a class="back" [href]="link.href" (click)="back.follow(link, $event)">{{ link.label }}</a>
-      } @else {
-        <span class="name" aria-hidden="true">{{ name }}</span>
-      }
-      <app-theme-toggle />
-    </header>
-  `,
-  styles: `
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      max-width: 820px;
-      margin: 0 auto;
-      padding: 1.5rem;
-    }
-
-    .name {
-      font-size: 0.95rem;
-      font-weight: 300;
-      letter-spacing: 0.3em;
-      text-transform: uppercase;
-    }
-
-    .back {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      font-size: 0.92rem;
-      font-weight: 600;
-    }
-  `,
+  templateUrl: './top-bar.html',
+  styleUrl: './top-bar.css',
 })
 export class TopBar {
   protected readonly name = HERO.name;

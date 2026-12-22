@@ -1,0 +1,74 @@
+form {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 560px;
+  margin: 1.5rem 0;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+input,
+textarea {
+  font: inherit;
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--control-line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+
+.error {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.85rem;
+}
+
+.hp {
+  position: absolute;
+  left: -9999px;
+}
+
+button.primary {
+  justify-self: start;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.7rem 1.4rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--bg);
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+button.primary:hover {
+  opacity: 0.9;
+}
+
+button.primary:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.status {
+  margin: 0;
+}
+
+.status.ok {
+  color: var(--accent);
+  font-weight: 600;
+}

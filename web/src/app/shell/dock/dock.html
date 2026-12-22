@@ -1,0 +1,29 @@
+<nav
+  class="dock"
+  [class.open]="open()"
+  [attr.aria-label]="copy.navLabel"
+  (pointerenter)="onPointerEnter($event)"
+  (pointerleave)="onPointerLeave()"
+  (focusin)="onFocusIn($event)"
+  (focusout)="onFocusOut($event)"
+>
+  <button
+    class="capsule"
+    type="button"
+    [attr.aria-expanded]="open()"
+    aria-controls="dock-links"
+    (click)="openAndFocus('click', 'current')"
+  >
+    {{ capsuleLabel() }}<span class="visually-hidden">{{ copy.openHint }}</span>
+  </button>
+  <div class="links" id="dock-links">
+    @for (section of copy.sections; track section.id) {
+      <a
+        [href]="href(section)"
+        [attr.aria-current]="onHome() && current() === section.id ? 'location' : null"
+        (click)="choose(section.id, $event)"
+        >{{ section.label }}</a
+      >
+    }
+  </div>
+</nav>

@@ -4,7 +4,7 @@
  * Signed off in .scratch/portfolio/case-studies/*.md (2026-12-14).
  * Public copy: ADR 0003 (confidentiality) and team-honest wording apply to every word.
  */
-import type { PagerLink } from '../shared/pager';
+import type { PagerLink } from '../shared/pager/pager';
 import {
   CASE_STUDY_SLUGS,
   CaseStudy,

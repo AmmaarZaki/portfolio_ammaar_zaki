@@ -1,0 +1,24 @@
+:host {
+  display: inline-flex;
+}
+
+.gh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.gh:hover {
+  text-decoration: none;
+  opacity: 0.9;
+}
+
+svg {
+  fill: currentColor;
+}
