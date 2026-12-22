@@ -84,12 +84,63 @@ describe('Case Study page', () => {
     },
   );
 
-  it('given a Case Study, then Back and Next sit in a "Case Studies" navigation', async () => {
-    const page = await open('/case-studies/safety');
+  it.each([
+    {
+      position: 'first',
+      slug: 'course-builder',
+      links: [
+        ['← Back to home', '/#experience', null],
+        [
+          'Next →',
+          '/case-studies/approval-portal',
+          'Next case study: Enterprise work approval portal',
+        ],
+      ],
+    },
+    {
+      position: 'middle',
+      slug: 'approval-portal',
+      links: [
+        [
+          '← Previous',
+          '/case-studies/course-builder',
+          'Previous case study: Course Builder: Customisable Virtual Lab Training Platform',
+        ],
+        [
+          'Next →',
+          '/case-studies/safety',
+          'Next case study: SAFETY platform: where I learned to structure a codebase',
+        ],
+      ],
+    },
+    {
+      position: 'last',
+      slug: 'safety',
+      links: [
+        [
+          '← Previous',
+          '/case-studies/approval-portal',
+          'Previous case study: Enterprise work approval portal',
+        ],
+        ['Back to home →', '/#experience', null],
+      ],
+    },
+  ])(
+    'given the $position Case Study, then the pager has the links for that position',
+    async ({ slug, links }) => {
+      const page = await open(`/case-studies/${slug}`);
 
-    const pager = page.querySelector('nav.pager');
-    expect(pager?.getAttribute('aria-label')).toBe('Case Studies');
-  });
+      const pager = page.querySelector('nav.pager')!;
+      expect(pager.getAttribute('aria-label')).toBe('Case Studies');
+      expect(
+        [...pager.querySelectorAll('a')].map((a) => [
+          text(a),
+          a.getAttribute('href'),
+          a.getAttribute('aria-label'),
+        ]),
+      ).toEqual(links);
+    },
+  );
 
   it('given the Course Builder, then PublishCourse in "What I did" is shown as code', async () => {
     const page = await open('/case-studies/course-builder');
@@ -147,23 +198,11 @@ describe('Case Study page', () => {
     expect(topBar.querySelector('a')).toBeNull();
   });
 
-  it.each([
-    ['course-builder', 'approval-portal', 'Enterprise work approval portal'],
-    ['approval-portal', 'safety', 'SAFETY platform: where I learned to structure a codebase'],
-    ['safety', 'course-builder', 'Course Builder: Customisable Virtual Lab Training Platform'],
-  ])('given %s, then "Next" links to %s, wrapping round', async (slug, nextSlug, nextTitle) => {
-    const page = await open(`/case-studies/${slug}`);
-
-    const next = [...page.querySelectorAll('a')].find((a) => text(a)?.startsWith('Next:'));
-    expect(text(next)).toBe(`Next: ${nextTitle} →`);
-    expect(next?.getAttribute('href')).toBe(`/case-studies/${nextSlug}`);
-  });
-
   it('when "Next" is followed, then the next Case Study opens with its heading focused', async () => {
     const page = await open('/case-studies/course-builder');
     HTMLElement.prototype.scrollIntoView = vi.fn();
 
-    [...page.querySelectorAll('a')].find((a) => text(a)?.startsWith('Next:'))!.click();
+    [...page.querySelectorAll('a')].find((a) => text(a) === 'Next →')!.click();
     await fixture.whenStable();
 
     expect(text(page.querySelector('h1'))).toBe('Enterprise work approval portal');

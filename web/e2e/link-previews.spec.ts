@@ -122,11 +122,11 @@ test.describe('Link previews and SEO', () => {
     await page.context().close();
   });
 
-  test('given a visitor moves from a Case Study to the next one, then the tags follow the page', async ({
+  test('given a visitor moves from a Case Study to the previous one, then the tags follow the page', async ({
     page,
   }) => {
-    await page.goto('/case-studies/safety');
-    await page.getByRole('link', { name: /^Next:/ }).click();
+    await page.goto('/case-studies/approval-portal');
+    await page.getByRole('link', { name: /^Previous case study:/ }).click();
 
     await expect(page).toHaveURL('/case-studies/course-builder');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', pages[1].url);

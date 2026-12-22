@@ -40,49 +40,36 @@ describe('BackNavigation', () => {
     await done;
   }
 
-  it('given a Case Study opened from home, then both links read "Back to home" and go one step back in history', async () => {
+  it('given a Case Study opened from home, then the link reads "Back to home" and goes one step back in history', async () => {
     await go('/');
     await go('/case-studies/approval-portal');
 
     expect(back.top()).toEqual({ label: '← Back to home', href: '/', historySteps: 1 });
-    expect(back.bottom()).toEqual({ label: '← Back to home', href: '/', historySteps: 1 });
   });
 
-  it('given a Case Study opened from home, when Next is followed twice, then the top link goes back past both Nexts and the bottom link back to the previous title', async () => {
+  it('given a Case Study opened from home, when Next is followed twice, then the link goes back past both Nexts', async () => {
     await go('/');
     await go('/case-studies/course-builder');
     await go('/case-studies/approval-portal');
     await go('/case-studies/safety');
 
     expect(back.top()).toEqual({ label: '← Back to home', href: '/', historySteps: 3 });
-    expect(back.bottom()).toEqual({
-      label: '← Back: Enterprise work approval portal',
-      href: '/case-studies/approval-portal',
-      historySteps: 1,
-    });
   });
 
-  it('given a direct arrival at a Case Study, then both links read "Back to home" and go to home at Experience', async () => {
+  it('given a direct arrival at a Case Study, then the link reads "Back to home" and goes to home at Experience', async () => {
     await go('/case-studies/safety');
 
-    const homeAtExperience = { label: '← Back to home', href: '/#experience' };
-    expect(back.top()).toEqual(homeAtExperience);
-    expect(back.bottom()).toEqual(homeAtExperience);
+    expect(back.top()).toEqual({ label: '← Back to home', href: '/#experience' });
   });
 
-  it('given a direct arrival, when Next is followed, then the top link still goes to Experience and the bottom link back to the first Case Study', async () => {
+  it('given a direct arrival, when Next is followed, then the link still goes to Experience', async () => {
     await go('/case-studies/safety');
     await go('/case-studies/course-builder');
 
     expect(back.top()).toEqual({ label: '← Back to home', href: '/#experience' });
-    expect(back.bottom()).toEqual({
-      label: '← Back: SAFETY platform: where I learned to structure a codebase',
-      href: '/case-studies/safety',
-      historySteps: 1,
-    });
   });
 
-  it('given Next was followed from a Case Study opened from home, when browser Back is used, then the links are those of the first Case Study again', async () => {
+  it('given Next was followed from a Case Study opened from home, when browser Back is used, then the link is that of the first Case Study again', async () => {
     await go('/');
     await go('/case-studies/course-builder');
     await go('/case-studies/approval-portal');
@@ -90,17 +77,16 @@ describe('BackNavigation', () => {
     await historyBack();
 
     expect(back.top()).toEqual({ label: '← Back to home', href: '/', historySteps: 1 });
-    expect(back.bottom()).toEqual({ label: '← Back to home', href: '/', historySteps: 1 });
   });
 
-  it('given the visitor went home and opened another Case Study, then its links start again from home', async () => {
+  it('given the visitor went home and opened another Case Study, then its link starts again from home', async () => {
     await go('/');
     await go('/case-studies/course-builder');
     await go('/case-studies/approval-portal');
     await go('/');
     await go('/case-studies/safety');
 
-    expect(back.bottom()).toEqual({ label: '← Back to home', href: '/', historySteps: 1 });
+    expect(back.top()).toEqual({ label: '← Back to home', href: '/', historySteps: 1 });
   });
 
   it('given a Project Page opened from home, then the top link reads "Back to home" and goes one step back in history', async () => {

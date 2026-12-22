@@ -3,16 +3,8 @@
  * initial bundle. Signed off in .scratch/portfolio/projects/*.md (2026-12-19 and 2026-12-21).
  * Every claim must match its repo: for the portfolio, the README, the ADRs, infra/ or the workflows.
  */
-import { PROJECT_PAGE_SLUGS, Project, ProjectPageSlug, getProjectWithPage } from './projects';
-
-/** The pager under a Project Page. Here, not in projects.ts, to keep it out of the initial bundle. */
-export const PROJECT_PAGER_LABELS = {
-  previous: '← Previous',
-  next: 'Next →',
-  previousName: (name: string) => `Previous project: ${name}`,
-  nextName: (name: string) => `Next project: ${name}`,
-  pager: 'Projects',
-} as const;
+import type { PagerLink } from '../shared/pager';
+import { PROJECT_PAGE_SLUGS, ProjectPageSlug, getProjectWithPage } from './projects';
 
 /** One section of a Project Page. Paragraphs are plain text; a run between backticks is code. */
 export interface ProjectPageSection {
@@ -304,15 +296,21 @@ const PROJECT_PAGE_BODIES: Record<ProjectPageSlug, ProjectPageBody> = {
   },
 };
 
-/** The Projects before and after a Project Page in card order; none past either end. */
+/** The pager's links to the Project Pages before and after this one; none past either end. */
 export function projectPageNeighbours(slug: ProjectPageSlug): {
-  readonly previous?: Project & { page: ProjectPageSlug };
-  readonly next?: Project & { page: ProjectPageSlug };
+  readonly previous?: PagerLink;
+  readonly next?: PagerLink;
 } {
   const i = PROJECT_PAGE_SLUGS.indexOf(slug);
-  const at = (j: number) =>
-    j >= 0 && j < PROJECT_PAGE_SLUGS.length ? getProjectWithPage(PROJECT_PAGE_SLUGS[j]) : undefined;
-  return { previous: at(i - 1), next: at(i + 1) };
+  const link = (direction: string, to: ProjectPageSlug | undefined): PagerLink | undefined =>
+    to && {
+      path: `/projects/${to}`,
+      label: `${direction} project: ${getProjectWithPage(to).name}`,
+    };
+  return {
+    previous: link('Previous', PROJECT_PAGE_SLUGS[i - 1]),
+    next: link('Next', PROJECT_PAGE_SLUGS[i + 1]),
+  };
 }
 
 export function getProjectPage(slug: ProjectPageSlug): ProjectPage {

@@ -112,15 +112,16 @@ describe('Project Page', () => {
     });
   }
 
-  it('given the portfolio, then the pager has Next to the Python Chat App and no Previous', async () => {
+  it('given the portfolio, then the pager has Back to home on the left and Next to the Python Chat App', async () => {
     const page = await open('/projects/portfolio');
 
     const pager = page.querySelector('nav.pager')!;
     expect(pager.getAttribute('aria-label')).toBe('Projects');
     const links = [...pager.querySelectorAll('a')];
-    expect(links.map(text)).toEqual(['Next →']);
-    expect(links[0].getAttribute('href')).toBe('/projects/chat-app');
-    expect(links[0].getAttribute('aria-label')).toBe('Next project: Python Chat App');
+    expect(links.map(text)).toEqual(['← Back to home', 'Next →']);
+    expect(links[0].getAttribute('href')).toBe('/#projects');
+    expect(links[1].getAttribute('href')).toBe('/projects/chat-app');
+    expect(links[1].getAttribute('aria-label')).toBe('Next project: Python Chat App');
   });
 
   it('given a page in the middle, then the pager has Previous on the left and Next on the right, named for their pages', async () => {
@@ -136,22 +137,21 @@ describe('Project Page', () => {
       'Previous project: Python Chat App',
       'Next project: MERN Authentication',
     ]);
-    // Back lives only in the top bar.
-    expect(page.querySelector('nav.pager a.back')).toBeNull();
   });
 
-  it('given the last page, then the pager has Previous only', async () => {
+  it('given the last page, then the pager has Previous on the left and Back to home on the right', async () => {
     const page = await open('/projects/mern-product-catalogue');
 
     const links = [...page.querySelectorAll('nav.pager a')];
-    expect(links.map(text)).toEqual(['← Previous']);
+    expect(links.map(text)).toEqual(['← Previous', 'Back to home →']);
+    expect(links[1].getAttribute('href')).toBe('/#projects');
     expect(links[0].getAttribute('aria-label')).toBe('Previous project: MERN Authentication');
   });
 
   it('when Next is followed, then the next Project Page opens with its heading focused', async () => {
     const page = await open('/projects/portfolio');
 
-    page.querySelector<HTMLAnchorElement>('nav.pager a')!.click();
+    page.querySelector<HTMLAnchorElement>('nav.pager a[href="/projects/chat-app"]')!.click();
     await fixture.whenStable();
 
     expect(text(page.querySelector('h1'))).toBe('Python Chat App');

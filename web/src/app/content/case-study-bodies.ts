@@ -4,7 +4,9 @@
  * Signed off in .scratch/portfolio/case-studies/*.md (2026-12-14).
  * Public copy: ADR 0003 (confidentiality) and team-honest wording apply to every word.
  */
+import type { PagerLink } from '../shared/pager';
 import {
+  CASE_STUDY_SLUGS,
   CaseStudy,
   CaseStudyBody,
   CaseStudyFacts,
@@ -116,6 +118,23 @@ const CASE_STUDY_BODIES: Record<CaseStudySlug, CaseStudyBody> = {
       "Requests flow from the Angular frontend through controllers, services and repositories to SQL Server. Each layer depends on an interface, not on the layer's concrete class.",
   },
 };
+
+/** The pager's links to the Case Studies before and after this one; none past either end. */
+export function caseStudyNeighbours(slug: CaseStudySlug): {
+  readonly previous?: PagerLink;
+  readonly next?: PagerLink;
+} {
+  const i = CASE_STUDY_SLUGS.indexOf(slug);
+  const link = (direction: string, to: CaseStudySlug | undefined): PagerLink | undefined =>
+    to && {
+      path: `/case-studies/${to}`,
+      label: `${direction} case study: ${getCaseStudySummary(to).title}`,
+    };
+  return {
+    previous: link('Previous', CASE_STUDY_SLUGS[i - 1]),
+    next: link('Next', CASE_STUDY_SLUGS[i + 1]),
+  };
+}
 
 export function getCaseStudy(slug: CaseStudySlug): CaseStudy {
   const body = CASE_STUDY_BODIES[slug];

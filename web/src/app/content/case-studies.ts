@@ -4,7 +4,7 @@
  * No Client name or sector, no partner names, types or numbers, no commercial model.
  */
 
-/** Array order is the Next order, wrapping round (spec §3.1). Prerender reads this list too. */
+/** Array order is the Previous and Next order (spec §3.1). Prerender reads this list too. */
 export const CASE_STUDY_SLUGS = ['course-builder', 'approval-portal', 'safety'] as const;
 
 export type CaseStudySlug = (typeof CASE_STUDY_SLUGS)[number];
@@ -58,11 +58,7 @@ export const CASE_STUDY_LABELS = {
   card: 'Case Study',
   read: 'Read case study →',
   backToHome: '← Back to home',
-  back: (title: string) => `← Back: ${title}`,
-  next: (title: string) => `Next: ${title} →`,
   titleSuffix: ' · Ammaar Zaki',
-  /** The pager under a Case Study (Back and Next). */
-  pager: 'Case Studies',
 } as const;
 
 const CASE_STUDY_SUMMARIES: Record<CaseStudySlug, CaseStudySummary> = {
@@ -95,10 +91,4 @@ export function isCaseStudySlug(value: string | undefined): value is CaseStudySl
 
 export function getCaseStudySummary(slug: CaseStudySlug): CaseStudySummary {
   return CASE_STUDY_SUMMARIES[slug];
-}
-
-/** The Case Study after this one, wrapping round to the first. */
-export function nextCaseStudy(slug: CaseStudySlug): CaseStudySummary {
-  const i = CASE_STUDY_SLUGS.indexOf(slug);
-  return CASE_STUDY_SUMMARIES[CASE_STUDY_SLUGS[(i + 1) % CASE_STUDY_SLUGS.length]];
 }
