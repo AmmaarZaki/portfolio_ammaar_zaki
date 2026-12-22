@@ -30,7 +30,7 @@ test.describe('Back navigation', () => {
     const scrollY = await page.evaluate(() => window.scrollY);
 
     await card.click();
-    await page.getByRole('link', { name: /^Next: SAFETY platform/ }).click();
+    await page.getByRole('link', { name: /^Next case study: SAFETY platform/ }).click();
     await expect(page).toHaveURL('/case-studies/safety');
     await page.getByRole('banner').getByRole('link', { name: '← Back to home' }).click();
 
@@ -39,42 +39,44 @@ test.describe('Back navigation', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollY);
   });
 
-  test('given a Next was followed, then the bottom-left Back names the previous Case Study and goes back to it', async ({
+  test('given a walk from the first Case Study to the last, when Back to home on the right of the pager is followed, then home is back at the same scroll position with the card focused', async ({
     page,
   }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Enterprise work approval portal' }).click();
+    const card = page.getByRole('link', { name: /^Course Builder/ });
+    await card.scrollIntoViewIfNeeded();
+    const scrollY = await page.evaluate(() => window.scrollY);
+
+    await card.click();
     const pager = page.getByRole('navigation', { name: 'Case Studies' });
-    await expect(pager.getByRole('link', { name: '← Back to home' })).toBeVisible();
-
-    await pager.getByRole('link', { name: /^Next: SAFETY platform/ }).click();
+    await pager.getByRole('link', { name: /^Next case study: Enterprise/ }).click();
+    await pager.getByRole('link', { name: /^Next case study: SAFETY platform/ }).click();
     await expect(page).toHaveURL('/case-studies/safety');
-    await pager.getByRole('link', { name: '← Back: Enterprise work approval portal' }).click();
+    await pager.getByRole('link', { name: 'Back to home →' }).click();
 
-    await expect(page).toHaveURL('/case-studies/approval-portal');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Enterprise work approval portal',
-    );
+    await expect(page).toHaveURL('/');
+    await expect(card).toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollY);
   });
 
-  test('given a Next was followed, when the bottom-left Back is followed, then focus is on the Next link the visitor used, on screen', async ({
+  test('given a Next was followed, when browser Back is pressed, then focus is on the Next link the visitor used, on screen', async ({
     page,
   }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Enterprise work approval portal' }).click();
     const pager = page.getByRole('navigation', { name: 'Case Studies' });
-    const next = pager.getByRole('link', { name: /^Next: SAFETY platform/ });
+    const next = pager.getByRole('link', { name: /^Next case study: SAFETY platform/ });
     await next.click();
     await expect(page).toHaveURL('/case-studies/safety');
 
-    await pager.getByRole('link', { name: '← Back: Enterprise work approval portal' }).click();
+    await page.goBack();
 
     await expect(page).toHaveURL('/case-studies/approval-portal');
     await expect(next).toBeFocused();
     await expect(next).toBeInViewport();
   });
 
-  test('given a direct arrival at a Case Study, when the bottom-left Back is followed, then home opens at Experience', async ({
+  test('given a direct arrival at a Case Study, when Back to home in the pager is followed, then home opens at Experience', async ({
     page,
   }) => {
     await page.goto('/case-studies/safety');
@@ -85,7 +87,7 @@ test.describe('Back navigation', () => {
 
     await page
       .getByRole('navigation', { name: 'Case Studies' })
-      .getByRole('link', { name: '← Back to home' })
+      .getByRole('link', { name: 'Back to home →' })
       .click();
 
     await expect(page).toHaveURL('/#experience');

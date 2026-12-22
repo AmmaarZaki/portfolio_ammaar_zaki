@@ -9,12 +9,17 @@ import {
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
-import { CASE_STUDY_LABELS, CaseStudySlug, nextCaseStudy } from '../content/case-studies';
-import { CASE_STUDY_SECTION_HEADINGS, getCaseStudy } from '../content/case-study-bodies';
+import { CASE_STUDY_LABELS, CaseStudySlug } from '../content/case-studies';
+import {
+  CASE_STUDY_SECTION_HEADINGS,
+  caseStudyNeighbours,
+  getCaseStudy,
+} from '../content/case-study-bodies';
 import { ARTICLE_PAGE_STYLES, splitInlineCode } from '../shared/article-page';
 import { PageMeta } from '../shared/page-meta';
+import { Pager } from '../shared/pager';
 import { BackNavigation } from '../shell/back-navigation';
 import { DiagramFigure } from './diagrams/diagram-figure';
 import { FactStrip } from './fact-strip';
@@ -23,7 +28,7 @@ import { FactStrip } from './fact-strip';
 @Component({
   selector: 'app-case-study-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FactStrip, RouterLink, DiagramFigure],
+  imports: [FactStrip, DiagramFigure, Pager],
   template: `
     @let cs = caseStudy();
     <article>
@@ -57,38 +62,10 @@ import { FactStrip } from './fact-strip';
         }
       }
     </article>
-    @let next = nextCaseStudy();
-    @let back = backNavigation.bottom();
-    <nav class="pager" [attr.aria-label]="labels.pager">
-      <a class="back" [href]="back.href" (click)="backNavigation.follow(back, $event)">{{
-        back.label
-      }}</a>
-      <a class="next" [routerLink]="['/case-studies', next.slug]">{{ labels.next(next.title) }}</a>
-    </nav>
+    @let around = neighbours();
+    <app-pager name="Case Studies" [previous]="around.previous" [next]="around.next" />
   `,
-  styles: [
-    ARTICLE_PAGE_STYLES,
-    `
-      .pager {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 1rem;
-        margin-top: 3rem;
-        padding-top: 1.5rem;
-        border-top: 1px solid var(--line);
-      }
-
-      .back,
-      .next {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        font-size: 0.92rem;
-        font-weight: 600;
-      }
-    `,
-  ],
+  styles: ARTICLE_PAGE_STYLES,
 })
 export class CaseStudyPage {
   private readonly paramMap = inject(ActivatedRoute).paramMap;
@@ -98,9 +75,8 @@ export class CaseStudyPage {
   );
 
   protected readonly caseStudy = computed(() => getCaseStudy(this.slug()));
-  protected readonly nextCaseStudy = computed(() => nextCaseStudy(this.slug()));
-  protected readonly labels = CASE_STUDY_LABELS;
-  protected readonly backNavigation = inject(BackNavigation);
+  protected readonly neighbours = computed(() => caseStudyNeighbours(this.slug()));
+  private readonly backNavigation = inject(BackNavigation);
   protected readonly sections = computed(() => {
     const sections = this.caseStudy().sections;
     return CASE_STUDY_SECTION_HEADINGS.flatMap(([key, heading]) => {
@@ -112,9 +88,9 @@ export class CaseStudyPage {
   });
 
   constructor() {
-    // Opening a Case Study, or moving to the next one, focuses its <h1> (spec §3.4). Back or
-    // Forward from another Case Study lands at the pager instead, so focus the link to the Case
-    // Study just left, without moving the restored scroll. Browser only.
+    // Opening a Case Study, or moving to another through the pager, focuses its <h1> (spec
+    // §3.4). Back or Forward from another Case Study lands at the pager instead, so focus the link
+    // to the Case Study just left, without moving the restored scroll. Browser only.
     // A subscription and a DOM query rather than effect() and viewChild(), which would pull more
     // of Angular core into the initial bundle.
     const injector = inject(Injector);

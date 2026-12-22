@@ -14,7 +14,7 @@
 
 /** Home page tab title and link-preview / meta description (spec §3.6). */
 export const HOME_META = {
-  title: 'Ammaar Zaki · Software Engineer',
+  title: 'Ammaar Zaki · Software Engineer · .NET · Angular · Azure',
   description:
     'Software engineer with five years building enterprise .NET and Angular web applications in the UK. Relocating to Malaysia, available from March 2027.',
 } as const;

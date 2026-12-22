@@ -46,15 +46,16 @@ test.describe('Case Study pages', () => {
     await expect(page.getByRole('banner').getByRole('link')).toHaveText('← Back to home');
   });
 
-  test('when "Next" is followed from the last Case Study, then it wraps round to the first', async ({
+  test('when Previous is followed from the last Case Study, then the one before opens at the top with its heading focused', async ({
     page,
   }) => {
     await page.goto('/case-studies/safety');
 
-    await page.getByRole('link', { name: `Next: ${caseStudies[0].title} →` }).click();
+    await page.getByRole('link', { name: `Previous case study: ${caseStudies[1].title}` }).click();
 
-    await expect(page).toHaveURL('/case-studies/course-builder');
+    await expect(page).toHaveURL('/case-studies/approval-portal');
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 
   for (const { width, shown, hidden } of [

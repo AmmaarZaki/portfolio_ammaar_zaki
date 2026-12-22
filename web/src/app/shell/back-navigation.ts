@@ -1,12 +1,7 @@
 import { DOCUMENT, Location } from '@angular/common';
 import { Injectable, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, NavigationStart, Router, UrlTree } from '@angular/router';
-import {
-  CASE_STUDY_LABELS,
-  CaseStudySlug,
-  getCaseStudySummary,
-  isCaseStudySlug,
-} from '../content/case-studies';
+import { CASE_STUDY_LABELS, CaseStudySlug, isCaseStudySlug } from '../content/case-studies';
 import { ProjectPageSlug, isProjectPageSlug } from '../content/projects';
 
 /** Where a Back link goes: `historySteps` back in history if set, otherwise to `href`. */
@@ -34,7 +29,7 @@ const HOME_AT_PROJECTS: BackLink = { label: CASE_STUDY_LABELS.backToHome, href: 
 /**
  * Owns the Case Study and Project Page Back links (spec §3.4). It remembers, per history entry (the
  * router's navigation id), the trail of Case Studies or Project Pages since home, so browser Back and Forward
- * restore the right labels. Going back through history lets the router's in-memory scrolling
+ * restore the right links. Going back through history lets the router's in-memory scrolling
  * put home back where the visitor left it.
  */
 @Injectable({ providedIn: 'root' })
@@ -47,7 +42,10 @@ export class BackNavigation {
   private readonly place = signal<Place>(ELSEWHERE);
   private readonly placesByNavigationId = new Map<number, Place>();
 
-  /** Top left: home, where the visitor left it; home at Experience after a direct arrival. */
+  /**
+   * Home, for the top bar and the ends of the pager: where the visitor left it, or at the page's
+   * own section after a direct arrival.
+   */
   readonly top = computed<BackLink>(() => {
     const { page, trail, projects, fromHome } = this.place();
     if (page === 'project') {
@@ -58,20 +56,6 @@ export class BackNavigation {
     return fromHome
       ? { label: CASE_STUDY_LABELS.backToHome, href: '/', historySteps: trail.length }
       : HOME_AT_EXPERIENCE;
-  });
-
-  /** Bottom left: one step back, to the previous Case Study or home. */
-  readonly bottom = computed<BackLink>(() => {
-    const { trail, fromHome } = this.place();
-    if (trail.length >= 2) {
-      const previous = trail[trail.length - 2];
-      return {
-        label: CASE_STUDY_LABELS.back(getCaseStudySummary(previous).title),
-        href: `/case-studies/${previous}`,
-        historySteps: 1,
-      };
-    }
-    return fromHome ? this.top() : HOME_AT_EXPERIENCE;
   });
 
   constructor() {

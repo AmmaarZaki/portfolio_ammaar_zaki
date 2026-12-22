@@ -9,30 +9,26 @@ import {
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { DiagramFigure } from '../case-study/diagrams/diagram-figure';
-import {
-  PROJECT_PAGER_LABELS,
-  getProjectPage,
-  projectPageNeighbours,
-} from '../content/project-pages';
+import { getProjectPage, projectPageNeighbours } from '../content/project-pages';
 import { PROJECT_LABELS, ProjectPageSlug, getProjectWithPage } from '../content/projects';
 import { ARTICLE_PAGE_STYLES, splitInlineCode } from '../shared/article-page';
 import { GithubLink } from '../shared/github-link';
 import { PageMeta } from '../shared/page-meta';
+import { Pager } from '../shared/pager';
 import { BackNavigation } from '../shell/back-navigation';
 
 /**
  * Lazy-loaded; the route's canMatch guard has already checked the slug. Laid out like a Case
  * Study page, but with no fact strip. The header links the repo and, when there is one, the Live
- * Demo. The pager walks the Project Pages in card order and stops at both ends; Back is in the top
- * bar only.
+ * Demo. The pager walks the Project Pages in card order.
  */
 @Component({
   selector: 'app-project-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DiagramFigure, GithubLink, RouterLink],
+  imports: [DiagramFigure, GithubLink, Pager],
   template: `
     @let pp = projectPage();
     <article>
@@ -90,24 +86,7 @@ import { BackNavigation } from '../shell/back-navigation';
       }
     </article>
     @let around = neighbours();
-    <nav class="pager" [attr.aria-label]="labels.pager">
-      @if (around.previous; as previous) {
-        <a
-          class="previous"
-          [routerLink]="['/projects', previous.page]"
-          [attr.aria-label]="labels.previousName(previous.name)"
-          >{{ labels.previous }}</a
-        >
-      }
-      @if (around.next; as next) {
-        <a
-          class="next"
-          [routerLink]="['/projects', next.page]"
-          [attr.aria-label]="labels.nextName(next.name)"
-          >{{ labels.next }}</a
-        >
-      }
-    </nav>
+    <app-pager name="Projects" [previous]="around.previous" [next]="around.next" />
   `,
   styles: [
     ARTICLE_PAGE_STYLES,
@@ -151,30 +130,6 @@ import { BackNavigation } from '../shell/back-navigation';
       .points li {
         margin-bottom: 0.5rem;
       }
-
-      .pager {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 1rem;
-        margin-top: 3rem;
-        padding-top: 1.5rem;
-        border-top: 1px solid var(--line);
-      }
-
-      .previous,
-      .next {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        font-size: 0.92rem;
-        font-weight: 600;
-      }
-
-      /* Next stays on the right when there is no Previous. */
-      .next {
-        margin-left: auto;
-      }
     `,
   ],
 })
@@ -188,7 +143,6 @@ export class ProjectPage {
   protected readonly projectPage = computed(() => getProjectPage(this.slug()));
   protected readonly owner = computed(() => getProjectWithPage(this.slug()));
   protected readonly neighbours = computed(() => projectPageNeighbours(this.slug()));
-  protected readonly labels = PROJECT_PAGER_LABELS;
   private readonly backNavigation = inject(BackNavigation);
   protected readonly sections = computed(() =>
     this.projectPage().sections.map((section) => ({
