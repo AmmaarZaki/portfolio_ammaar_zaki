@@ -4,25 +4,8 @@ import { ChangeDetectionStrategy, Component, DOCUMENT, inject } from '@angular/c
 @Component({
   selector: 'app-skip-link',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<a class="skip-link" href="#main-heading" (click)="skip($event)">Skip to content</a>`,
-  styles: `
-    .skip-link {
-      position: absolute;
-      left: 1rem;
-      top: -4rem;
-      z-index: 50;
-      padding: 0.6rem 1rem;
-      border-radius: 8px;
-      background: var(--accent);
-      color: var(--bg);
-      font-weight: 600;
-    }
-
-    .skip-link:focus {
-      top: 1rem;
-      text-decoration: none;
-    }
-  `,
+  templateUrl: './skip-link.html',
+  styleUrl: './skip-link.css',
 })
 export class SkipLink {
   private readonly document = inject(DOCUMENT);

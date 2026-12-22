@@ -1,0 +1,9 @@
+h3 {
+  margin: 1.5rem 0 1rem;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+h3:first-of-type {
+  margin-top: 0;
+}

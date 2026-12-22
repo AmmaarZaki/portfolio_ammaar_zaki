@@ -1,0 +1,19 @@
+<app-home-section headingId="contact" [heading]="contact.heading">
+  <p class="intro">
+    {{ contact.introBefore
+    }}<a [href]="contact.introLink.url" target="_blank" rel="noopener">{{
+      contact.introLink.label
+    }}</a
+    >{{ contact.introAfter }}
+  </p>
+  <!--
+    Reactive Forms is ~40 kB, too much for the initial bundle (300 kB budget): the form loads once the
+    page is idle. The placeholder holds its height, so nothing shifts when it arrives.
+  -->
+  @defer (on idle) {
+    <app-contact-form />
+  } @placeholder {
+    <div class="form-placeholder"></div>
+  }
+  <p class="muted privacy">{{ contact.privacy }}</p>
+</app-home-section>

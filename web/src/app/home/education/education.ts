@@ -6,33 +6,8 @@ import { HomeSection } from '../home-section/home-section';
   selector: 'app-education',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [HomeSection],
-  template: `
-    <app-home-section headingId="education" [heading]="heading">
-      <div class="list">
-        @for (qualification of qualifications; track qualification.title) {
-          <div>
-            <h3>{{ qualification.title }}</h3>
-            <p class="muted">{{ qualification.details }}</p>
-          </div>
-        }
-      </div>
-    </app-home-section>
-  `,
-  styles: `
-    .list {
-      display: grid;
-      gap: 1.5rem;
-    }
-
-    h3 {
-      margin: 0;
-      font-size: 1.1rem;
-    }
-
-    p {
-      margin: 0;
-    }
-  `,
+  templateUrl: './education.html',
+  styleUrl: './education.css',
 })
 export class Education {
   protected readonly heading = EDUCATION_HEADING;

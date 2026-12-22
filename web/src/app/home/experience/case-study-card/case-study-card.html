@@ -1,0 +1,10 @@
+<span class="label">{{ labels.card }}</span>
+<a
+  class="card-title"
+  [routerLink]="['/case-studies', caseStudy().slug]"
+  [attr.aria-labelledby]="ids().title"
+  [attr.aria-describedby]="ids().summary + ' ' + ids().meta"
+  ><strong [id]="ids().title">{{ caseStudy().title }}</strong></a
+>
+<span class="summary" [id]="ids().summary">{{ caseStudy().summary }}</span>
+<span class="meta" [id]="ids().meta">{{ meta() }}</span>

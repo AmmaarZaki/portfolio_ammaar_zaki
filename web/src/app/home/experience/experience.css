@@ -1,0 +1,20 @@
+.employer {
+  margin-bottom: 3rem;
+}
+
+.employer:last-child {
+  margin-bottom: 0;
+}
+
+.employer-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 1rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}

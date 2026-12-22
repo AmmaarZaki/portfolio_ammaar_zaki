@@ -1,0 +1,10 @@
+<app-home-section headingId="education" [heading]="heading">
+  <div class="list">
+    @for (qualification of qualifications; track qualification.title) {
+      <div>
+        <h3>{{ qualification.title }}</h3>
+        <p class="muted">{{ qualification.details }}</p>
+      </div>
+    }
+  </div>
+</app-home-section>

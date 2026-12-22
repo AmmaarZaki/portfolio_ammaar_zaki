@@ -1,0 +1,5 @@
+/* A divider under every section but the last (Contact). */
+:host > :not(app-hero, :last-child) {
+  display: block;
+  border-bottom: 1px solid var(--line);
+}

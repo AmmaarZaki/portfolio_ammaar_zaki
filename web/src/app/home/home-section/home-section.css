@@ -1,0 +1,16 @@
+:host {
+  display: block;
+}
+
+section {
+  padding: 4.5rem 0;
+}
+
+h2 {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}

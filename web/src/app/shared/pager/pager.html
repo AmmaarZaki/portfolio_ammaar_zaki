@@ -1,0 +1,13 @@
+@let home = backNavigation.top();
+<nav class="pager" [attr.aria-label]="name()">
+  @if (previous(); as link) {
+    <a [routerLink]="link.path" [attr.aria-label]="link.label">{{ labels.previous }}</a>
+  } @else {
+    <a [href]="home.href" (click)="backNavigation.follow(home, $event)">{{ labels.homeBefore }}</a>
+  }
+  @if (next(); as link) {
+    <a [routerLink]="link.path" [attr.aria-label]="link.label">{{ labels.next }}</a>
+  } @else {
+    <a [href]="home.href" (click)="backNavigation.follow(home, $event)">{{ labels.homeAfter }}</a>
+  }
+</nav>

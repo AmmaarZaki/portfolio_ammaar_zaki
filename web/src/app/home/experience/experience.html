@@ -1,0 +1,17 @@
+<app-home-section headingId="experience" [heading]="heading">
+  @for (employer of employers; track employer.name) {
+    <div class="employer">
+      <div class="employer-head">
+        <h3>{{ employer.name }}</h3>
+        <span class="muted">{{ employer.location }}</span>
+      </div>
+      @for (role of employer.roles; track role.title) {
+        <app-role-entry [role]="role">
+          @if (role.caseStudy; as slug) {
+            <app-case-study-card [caseStudy]="caseStudy(slug)" />
+          }
+        </app-role-entry>
+      }
+    </div>
+  }
+</app-home-section>

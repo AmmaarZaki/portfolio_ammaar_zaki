@@ -11,24 +11,8 @@ import { NOT_FOUND } from '../content/not-found';
   selector: 'app-not-found-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],
-  template: `
-    <div class="not-found">
-      <h1 id="main-heading" class="heading" tabindex="-1">{{ copy.heading }}</h1>
-      <a class="pill" routerLink="/">{{ copy.backToHome }}</a>
-    </div>
-  `,
-  styles: `
-    .not-found {
-      text-align: center;
-      padding-top: 4rem;
-    }
-
-    .heading {
-      margin: 0 0 1.75rem;
-      font-size: 1.8rem;
-      font-weight: 400;
-    }
-  `,
+  templateUrl: './not-found-page.html',
+  styleUrl: './not-found-page.css',
 })
 export class NotFoundPage implements OnDestroy {
   protected readonly copy = NOT_FOUND;

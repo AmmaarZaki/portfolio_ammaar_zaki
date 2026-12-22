@@ -1,0 +1,32 @@
+@let p = project();
+<h3>
+  @if (p.page) {
+    <a
+      class="card-title"
+      [routerLink]="['/projects', p.page]"
+      [attr.aria-labelledby]="ids().title"
+      [attr.aria-describedby]="ids().blurb"
+      ><span [id]="ids().title">{{ p.name }}</span></a
+    >
+  } @else {
+    {{ p.name }}
+  }
+</h3>
+<p [id]="ids().blurb">{{ p.blurb }}</p>
+<ul class="chips" role="list">
+  @for (chip of p.chips; track chip) {
+    <li class="chip">{{ chip }}</li>
+  }
+</ul>
+<div class="actions">
+  <app-github-link class="above" [link]="p.code" />
+  @if (p.demo; as demo) {
+    <a class="btn ghost above" [href]="demo.url" target="_blank" rel="noopener">{{ demo.label }}</a>
+  }
+  @if (p.page) {
+    <span class="read-more" aria-hidden="true">{{ labels.readMore }}</span>
+  }
+</div>
+@if (p.demo; as demo) {
+  <p class="wake">{{ demo.note }}</p>
+}

@@ -1,0 +1,8 @@
+<app-home-section headingId="projects" [heading]="heading">
+  <p class="muted">{{ intro }}</p>
+  <div class="grid">
+    @for (project of projects; track project.name) {
+      <app-project-card [project]="project" />
+    }
+  </div>
+</app-home-section>

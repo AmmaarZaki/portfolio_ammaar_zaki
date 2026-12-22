@@ -17,55 +17,20 @@ import {
   caseStudyNeighbours,
   getCaseStudy,
 } from '../content/case-study-bodies';
-import { ARTICLE_PAGE_STYLES, splitInlineCode } from '../shared/article-page';
+import { splitInlineCode } from '../shared/article-page';
 import { PageMeta } from '../shared/page-meta';
-import { Pager } from '../shared/pager';
+import { Pager } from '../shared/pager/pager';
 import { BackNavigation } from '../shell/back-navigation';
-import { DiagramFigure } from './diagrams/diagram-figure';
-import { FactStrip } from './fact-strip';
+import { DiagramFigure } from './diagrams/diagram-figure/diagram-figure';
+import { FactStrip } from './fact-strip/fact-strip';
 
 /** Lazy-loaded; the route's canMatch guard has already checked the slug (spec §3.1, §3.4). */
 @Component({
   selector: 'app-case-study-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FactStrip, DiagramFigure, Pager],
-  template: `
-    @let cs = caseStudy();
-    <article>
-      <header class="head">
-        <h1 id="main-heading" tabindex="-1">{{ cs.title }}</h1>
-        <p class="summary">{{ cs.summary }}</p>
-        <app-fact-strip [facts]="cs.facts" />
-        <ul class="chips" role="list">
-          @for (chip of cs.chips; track chip) {
-            <li class="chip">{{ chip }}</li>
-          }
-        </ul>
-      </header>
-      @for (section of sections(); track section.key) {
-        <h2>{{ section.heading }}</h2>
-        @if (section.key === 'architecture') {
-          <div class="diagram-slot" data-diagram>
-            <app-diagram-figure [slug]="cs.slug" [alt]="cs.diagramAlt" />
-          </div>
-        }
-        @for (paragraph of section.paragraphs; track $index) {
-          <p>
-            @for (run of paragraph; track $index) {
-              @if ($odd) {
-                <code>{{ run }}</code>
-              } @else {
-                {{ run }}
-              }
-            }
-          </p>
-        }
-      }
-    </article>
-    @let around = neighbours();
-    <app-pager name="Case Studies" [previous]="around.previous" [next]="around.next" />
-  `,
-  styles: ARTICLE_PAGE_STYLES,
+  templateUrl: './case-study-page.html',
+  styleUrl: '../shared/article-page.css',
 })
 export class CaseStudyPage {
   private readonly paramMap = inject(ActivatedRoute).paramMap;

@@ -3,7 +3,7 @@
  * initial bundle. Signed off in .scratch/portfolio/projects/*.md (2026-12-19 and 2026-12-21).
  * Every claim must match its repo: for the portfolio, the README, the ADRs, infra/ or the workflows.
  */
-import type { PagerLink } from '../shared/pager';
+import type { PagerLink } from '../shared/pager/pager';
 import { PROJECT_PAGE_SLUGS, ProjectPageSlug, getProjectWithPage } from './projects';
 
 /** One section of a Project Page. Paragraphs are plain text; a run between backticks is code. */
