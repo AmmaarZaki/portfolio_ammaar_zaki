@@ -1,6 +1,6 @@
 // DNS records for ammaarzaki.com, written into the zone that already exists in
-// `rg-portfolio-dns` (spec §8.1). main.bicep runs this module with
-// `scope: resourceGroup('rg-portfolio-dns')`, so "this resource group" below
+// `rg-ammaarzaki-dns` (spec §8.1). main.bicep runs this module with
+// `scope: resourceGroup('rg-ammaarzaki-dns')`, so "this resource group" below
 // means the DNS group, not rg-portfolio.
 //
 // The zone has a delete lock (`do-not-delete`). A delete lock still allows

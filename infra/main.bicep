@@ -1,5 +1,5 @@
 // Everything the portfolio runs on in `rg-portfolio` (spec §8.2), plus a module
-// that writes the DNS records into the existing zone in `rg-portfolio-dns`.
+// that writes the DNS records into the existing zone in `rg-ammaarzaki-dns`.
 //
 // Deployed by hand from Ammaar's machine, never by CI:
 //   az deployment group what-if --resource-group rg-portfolio --template-file infra/main.bicep
@@ -31,7 +31,7 @@ param staticWebAppLocation string = 'eastasia'
 param domainName string = 'ammaarzaki.com'
 
 @description('Resource group that holds the existing Azure DNS zone (it has a delete lock; record writes are still allowed).')
-param dnsResourceGroupName string = 'rg-portfolio-dns'
+param dnsResourceGroupName string = 'rg-ammaarzaki-dns'
 
 @description('Where contact emails, alert emails and budget emails go. Typed at deploy time; never stored in the repo.')
 @secure()
@@ -491,7 +491,7 @@ resource pipelineAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01'
 
 // US$5 a month for this resource group, with emails at 80 % and 100 % of
 // actual spend. A budget only warns; it never stops anything. (The DNS zone's
-// ~US$0.50 sits in rg-portfolio-dns, outside this budget.)
+// ~US$0.50 sits in rg-ammaarzaki-dns, outside this budget.)
 // Portal: Cost Management > Budgets (scope: rg-portfolio) > budget-portfolio
 resource budget 'Microsoft.Consumption/budgets@2026-06-01' = {
   name: 'budget-portfolio'
@@ -601,7 +601,7 @@ resource api5xxAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = {
 
 // A module is not an Azure resource; it shows up as a nested deployment in the
 // group it runs in. Each record has its own Portal: line in modules/dns.bicep.
-// Portal: Resource groups > rg-portfolio-dns > Settings > Deployments > dns-records
+// Portal: Resource groups > rg-ammaarzaki-dns > Settings > Deployments > dns-records
 module dns 'modules/dns.bicep' = {
   name: 'dns-records'
   scope: resourceGroup(dnsResourceGroupName)
