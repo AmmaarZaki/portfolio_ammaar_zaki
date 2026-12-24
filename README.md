@@ -382,7 +382,7 @@ One catch: a job is also skipped when a job it `needs` failed. So if `changes` i
 All production Azure resources are in Bicep. You deploy them by hand from your machine; CI never creates resources.
 
 - `infra/main.bicep`: everything in `rg-portfolio` (Southeast Asia). That's the Static Web App (East Asia, because Static Web Apps isn't offered in Southeast Asia), the Container Apps environment and the API's Container App, ACS and the Email Communication Service, the send-email role, the GitHub pipeline identity, the budget and the 5xx alert.
-- `infra/modules/dns.bicep`: the DNS records, written into the existing zone in `rg-portfolio-dns`.
+- `infra/modules/dns.bicep`: the DNS records, written into the existing zone in `rg-ammaarzaki-dns`.
 
 Each resource has a `// Portal:` comment with its path in portal.azure.com.
 
@@ -432,17 +432,17 @@ The deploy prints outputs (`az deployment group show -g rg-portfolio -n main --q
 
 #### The DNS zone's delete lock
 
-The zone `ammaarzaki.com` in `rg-portfolio-dns` has a delete lock named `do-not-delete`, put on by hand when the zone was made. Bicep doesn't own it. Creating and changing record sets still works, so normal deploys are fine. Deleting a record set (by hand, or a what-if that shows a Delete) fails until the lock is off. So: remove the lock, make the change, put the lock back straight away.
+The zone `ammaarzaki.com` in `rg-ammaarzaki-dns` has a delete lock named `do-not-delete`, put on by hand when the zone was made. Bicep doesn't own it. Creating and changing record sets still works, so normal deploys are fine. Deleting a record set (by hand, or a what-if that shows a Delete) fails until the lock is off. So: remove the lock, make the change, put the lock back straight away.
 
 - **Portal**: DNS zones > `ammaarzaki.com` > Settings > **Locks**. Delete `do-not-delete`, make the change, then **Add** it again: Lock name `do-not-delete`, Lock type **Delete**.
 - **CLI**:
   ```sh
-  az lock delete --name do-not-delete --resource-group rg-portfolio-dns \
+  az lock delete --name do-not-delete --resource-group rg-ammaarzaki-dns \
     --resource ammaarzaki.com --resource-type Microsoft.Network/dnsZones
   # ... make the change ...
-  az lock create --name do-not-delete --lock-type CanNotDelete --resource-group rg-portfolio-dns \
+  az lock create --name do-not-delete --lock-type CanNotDelete --resource-group rg-ammaarzaki-dns \
     --resource ammaarzaki.com --resource-type Microsoft.Network/dnsZones
-  az lock list --resource-group rg-portfolio-dns -o table   # check it's back
+  az lock list --resource-group rg-ammaarzaki-dns -o table   # check it's back
   ```
 
 **Why a lock?** The zone holds every record the site, the API and email need, and a new zone may get different nameservers, so Porkbun would need changing and DNS would take hours to catch up. The lock turns one wrong click into an error message.
@@ -480,7 +480,7 @@ The symbolic name (`containerApp`) exists only inside the file. Use it to read v
 - An **extension** resource, such as a role assignment, attaches to another resource with `scope: communicationService`.
 - A **conditional** resource, `resource x '...' = if (condition) { ... }`, only exists when the condition is true. The managed certificate is one.
 
-**Modules (`module`)** call another Bicep file, a little like a function: you pass it `params` and read its `outputs`. The DNS records are a module because a deploy targets one resource group, and the zone lives in another. `scope: resourceGroup('rg-portfolio-dns')` runs the module there:
+**Modules (`module`)** call another Bicep file, a little like a function: you pass it `params` and read its `outputs`. The DNS records are a module because a deploy targets one resource group, and the zone lives in another. `scope: resourceGroup('rg-ammaarzaki-dns')` runs the module there:
 
 ```bicep
 module dns 'modules/dns.bicep' = {
@@ -513,7 +513,7 @@ The steps Bicep and CI can't do, roughly in the order they come up. Each one is 
 - [ ] **Custom domains with managed certificates.** `www` and `api.ammaarzaki.com` come from Bicep: `www` on the first deploy, `api` over the second and third (`apiDomainStage=hostname`, then `bound`). The apex is bound by hand, and its TXT token copied straight away. See [Infrastructure](#infrastructure-infra), steps 2 to 4. Check: `https://ammaarzaki.com`, `https://www.ammaarzaki.com` (redirects to the apex) and `https://api.ammaarzaki.com/health` all load with a valid certificate.
 - [ ] **Verify the ACS email domain** in Email Communication Services > `ecs-portfolio` (Domain, SPF and DKIM), then link it on the second deploy. See [Infrastructure](#infrastructure-infra), steps 2 and 3.
 - [ ] **Send a real message through the contact form** on the live site. It should arrive in the recipient inbox from "Ammaar Zaki Portfolio", not in spam.
-- [ ] **Remember the DNS zone's delete lock** (`do-not-delete`, in `rg-portfolio-dns`): to delete a record set, remove the lock, make the change, put it back. See [The DNS zone's delete lock](#the-dns-zones-delete-lock).
+- [ ] **Remember the DNS zone's delete lock** (`do-not-delete`, in `rg-ammaarzaki-dns`): to delete a record set, remove the lock, make the change, put it back. See [The DNS zone's delete lock](#the-dns-zones-delete-lock).
 
 **GitHub**
 

@@ -1,6 +1,6 @@
 # Domain registered at Porkbun, DNS hosted in Azure DNS
 
-`ammaarzaki.com` is registered at Porkbun. Its nameservers point to an Azure DNS zone in `rg-portfolio-dns`, in the same "Web Portfolio" subscription as the apps. DNS records live next to the Static Web App, Container App and ACS Email, and the Static Web App's "Custom domain on Azure DNS" creates the apex ALIAS and validation records automatically. The cost is a second account (Porkbun) for registration and renewal. DNS costs about US$0.50 a month on top of about US$11 a year for the domain.
+`ammaarzaki.com` is registered at Porkbun. Its nameservers point to an Azure DNS zone in `rg-ammaarzaki-dns`, in the same "Web Portfolio" subscription as the apps. DNS records live next to the Static Web App, Container App and ACS Email, and the Static Web App's "Custom domain on Azure DNS" creates the apex ALIAS and validation records automatically. The cost is a second account (Porkbun) for registration and renewal. DNS costs about US$0.50 a month on top of about US$11 a year for the domain.
 
 ## Considered Options
 
