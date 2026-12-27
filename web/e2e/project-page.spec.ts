@@ -19,6 +19,7 @@ test.describe('Project Page', () => {
   });
 
   for (const [slug, title] of [
+    ['whoorderwhatdemo', 'WhoOrderWhat'],
     ['chat-app', 'Python Chat App'],
     ['image-classifier', 'CNN Image Classifier'],
     ['mern-auth', 'MERN Authentication'],
@@ -60,13 +61,13 @@ test.describe('Project Page', () => {
     await page.goto('/projects/portfolio');
     const pager = page.getByRole('navigation', { name: 'Projects' });
 
-    await pager.getByRole('link', { name: 'Next project: Python Chat App' }).click();
-    await expect(page).toHaveURL('/projects/chat-app');
+    await pager.getByRole('link', { name: 'Next project: WhoOrderWhat' }).click();
+    await expect(page).toHaveURL('/projects/whoorderwhatdemo');
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     await page.goBack();
 
     await expect(page).toHaveURL('/projects/portfolio');
-    await expect(pager.getByRole('link', { name: 'Next project: Python Chat App' })).toBeFocused();
+    await expect(pager.getByRole('link', { name: 'Next project: WhoOrderWhat' })).toBeFocused();
   });
 
   test('given a Project Page opened from home and two more through the pager, when the top-left Back is followed, then home is back with the first card focused', async ({
@@ -79,9 +80,9 @@ test.describe('Project Page', () => {
 
     await card.click();
     const pager = page.getByRole('navigation', { name: 'Projects' });
+    await pager.getByRole('link', { name: 'Next project: WhoOrderWhat' }).click();
     await pager.getByRole('link', { name: 'Next project: Python Chat App' }).click();
-    await pager.getByRole('link', { name: 'Next project: CNN Image Classifier' }).click();
-    await expect(page).toHaveURL('/projects/image-classifier');
+    await expect(page).toHaveURL('/projects/chat-app');
     await page.getByRole('banner').getByRole('link', { name: '← Back to home' }).click();
 
     await expect(page).toHaveURL('/');
@@ -160,22 +161,23 @@ test.describe('Project Page', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollY);
   });
 
-  for (const { width, shown, hidden } of [
-    { width: 1280, shown: 'wide', hidden: 'narrow' },
-    { width: 375, shown: 'narrow', hidden: 'wide' },
-  ]) {
-    test(`given a ${width} px viewport, then the diagram shows only its ${shown} drawing, named by the alt text`, async ({
+  for (const { slug, alt, width, shown, hidden } of [
+    { slug: 'portfolio', alt: /^Visitors reach the site through Azure DNS/ },
+    { slug: 'whoorderwhatdemo', alt: /^The visitor's browser talks to one container/ },
+  ].flatMap((page) => [
+    { ...page, width: 1280, shown: 'wide', hidden: 'narrow' },
+    { ...page, width: 375, shown: 'narrow', hidden: 'wide' },
+  ])) {
+    test(`given /projects/${slug} in a ${width} px viewport, then the diagram shows only its ${shown} drawing, named by the alt text`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto('/projects/portfolio');
+      await page.goto(`/projects/${slug}`);
 
       const figure = page.locator('[data-diagram] figure');
       await expect(figure.locator(`svg.${shown}`)).toBeVisible();
       await expect(figure.locator(`svg.${hidden}`)).toBeHidden();
-      await expect(figure.getByRole('img')).toHaveAccessibleName(
-        /^Visitors reach the site through Azure DNS/,
-      );
+      await expect(figure.getByRole('img')).toHaveAccessibleName(alt);
       const box = await figure.locator(`svg.${shown}`).boundingBox();
       expect(box!.width).toBeLessThanOrEqual(shown === 'wide' ? 600 : 330);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);

@@ -5,6 +5,7 @@ import { ApprovalPortalDiagram } from '../approval-portal-diagram/approval-porta
 import { CourseBuilderDiagram } from '../course-builder-diagram/course-builder-diagram';
 import { PortfolioDiagram } from '../portfolio-diagram/portfolio-diagram';
 import { SafetyDiagram } from '../safety-diagram/safety-diagram';
+import { WhoOrderWhatDiagram } from '../whoorderwhat-diagram/whoorderwhat-diagram';
 
 /** The page a diagram belongs to: a Case Study or a Project Page. */
 export type DiagramSlug = CaseStudySlug | ProjectPageSlug;
@@ -26,7 +27,13 @@ export const DIAGRAM_ALT_ID = 'diagram-alt';
   selector: 'app-diagram-figure',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  imports: [CourseBuilderDiagram, ApprovalPortalDiagram, SafetyDiagram, PortfolioDiagram],
+  imports: [
+    CourseBuilderDiagram,
+    ApprovalPortalDiagram,
+    SafetyDiagram,
+    PortfolioDiagram,
+    WhoOrderWhatDiagram,
+  ],
   templateUrl: './diagram-figure.html',
   styleUrl: './diagram-figure.css',
 })

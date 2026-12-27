@@ -102,6 +102,9 @@ describe('HomePage', () => {
     expect(hrefs).toEqual([
       '/projects/portfolio',
       'https://github.com/AmmaarZaki/portfolio_ammaar_zaki',
+      '/projects/whoorderwhatdemo',
+      'https://github.com/AmmaarZaki/WhoOrderWhatDemo',
+      'https://whoorderwhatdemo.ammaarzaki.com',
       '/projects/chat-app',
       'https://github.com/AmmaarZaki/python-chat-app',
       'https://python-chat-app-dlqp.onrender.com',
@@ -115,11 +118,10 @@ describe('HomePage', () => {
       'https://github.com/AmmaarZaki/mern-prod-web',
       'https://mern-prod-web.onrender.com/',
     ]);
-    expect(projects.textContent).toContain('Things I build outside work to try other stacks.');
-    expect(projects.querySelectorAll('.wake')).toHaveLength(4);
+    expect(projects.querySelectorAll('.wake')).toHaveLength(5);
     // Every repo link is the GitHub-logo button, named for screen readers.
     const repoLinks = [...projects.querySelectorAll('app-github-link a')];
-    expect(repoLinks).toHaveLength(5);
+    expect(repoLinks).toHaveLength(6);
     for (const link of repoLinks) {
       expect(link.getAttribute('aria-label')).toBe('View code on GitHub');
       expect(link.getAttribute('target')).toBe('_blank');
@@ -140,8 +142,8 @@ describe('HomePage', () => {
     expect(described(link, 'aria-describedby')).toContain('This site:');
     expect(first.textContent).toContain('Read more →');
     // Every card has a Project Page.
-    expect(section(page, 'projects').querySelectorAll('a.card-title')).toHaveLength(5);
-    expect(section(page, 'projects').querySelectorAll('.read-more')).toHaveLength(5);
+    expect(section(page, 'projects').querySelectorAll('a.card-title')).toHaveLength(6);
+    expect(section(page, 'projects').querySelectorAll('.read-more')).toHaveLength(6);
   });
 
   it('given Skills, then there are three groups', async () => {

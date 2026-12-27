@@ -23,6 +23,7 @@ describe('Server routes', () => {
       route && 'getPrerenderParams' in route ? await route.getPrerenderParams() : undefined;
     expect(params).toEqual([
       { slug: 'portfolio' },
+      { slug: 'whoorderwhatdemo' },
       { slug: 'chat-app' },
       { slug: 'image-classifier' },
       { slug: 'mern-auth' },

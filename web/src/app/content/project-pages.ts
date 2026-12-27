@@ -1,6 +1,7 @@
 /**
  * Project Page copy. Only the lazy Project Page imports this file, so it stays out of the
- * initial bundle. Signed off in .scratch/portfolio/projects/*.md (2026-12-19 and 2026-12-21).
+ * initial bundle. Signed off in .scratch/portfolio/projects/*.md (2026-12-19 and 2026-12-21);
+ * WhoOrderWhat on 2026-12-27.
  * Every claim must match its repo: for the portfolio, the README, the ADRs, infra/ or the workflows.
  */
 import type { PagerLink } from '../shared/pager/pager';
@@ -88,6 +89,98 @@ const PROJECT_PAGE_BODIES: Record<ProjectPageSlug, ProjectPageBody> = {
     ],
     diagramAlt:
       "Visitors reach the site through Azure DNS, and Azure Static Web Apps serves the prerendered Angular pages. The contact form posts to a .NET 10 API on Azure Container Apps, which signs in with its managed identity and sends the email through Azure Communication Services. GitHub Actions deploys the site build to Static Web Apps, and pushes the API image to GitHub's container registry before moving the Container App onto it.",
+  },
+  whoorderwhatdemo: {
+    summary:
+      'An order tool for small businesses that sell through direct messages: AI reads the message, you check the result, and it becomes an order you can track and invoice.',
+    previewDescription:
+      'How WhoOrderWhat turns direct messages into orders: Angular 21, .NET 10 and PostgreSQL, with Qwen3 reading each message, and how a public AI demo is kept private and affordable.',
+    chips: [
+      '.NET 10',
+      'Angular 21',
+      'PostgreSQL',
+      'Qwen3',
+      'Azure',
+      'EF Core',
+      'Docker',
+      'GitHub Actions',
+    ],
+    demoWarning:
+      "10 AI extractions a day · don't paste real personal data · your data is deleted after 24 idle hours",
+    sections: [
+      {
+        heading: 'Why I built it',
+        paragraphs: [
+          'Small businesses that take orders through messaging apps keep hitting the same problem: someone has to copy each order by hand into a place where it can be seen and managed. I started WhoOrderWhat to remove that step. I also wanted to learn how to build AI into software, and how to get a model to do one specific job reliably.',
+          'This is a public demo version, made so that anyone can try the idea without an account.',
+        ],
+      },
+      {
+        heading: 'What it does',
+        paragraphs: [
+          "You paste a customer's message, or pick an example, and the AI pulls out the customer, products, services, dates and any notes, such as an allergy. Nothing is saved until you've checked it. If the message mentions something that isn't in the catalogue, you match it to an existing entry or add it as a new one. Saved orders can be tracked, edited and downloaded as PDF invoices.",
+          'Each visitor gets a private copy of a fictional bakery, with its own customers, catalogue and orders.',
+        ],
+      },
+      {
+        heading: 'How it works',
+        paragraphs: [
+          "The front end is Angular with Angular Material, and the back end is a .NET API with a PostgreSQL database through EF Core. The API sends the message to Qwen3, an open-weight language model, along with the names of the bakery's customers, products and services, so it can correct misspellings.",
+          'I didn\'t train the model. Its instructions include worked examples, and its reply must fit a fixed JSON format. It copies dates as the customer wrote them, and ordinary code turns "friday" into a real date. Twenty tests run realistic messages through the model, covering typos, missing names and messages that try to give the AI instructions.',
+        ],
+      },
+      {
+        heading: 'Architecture',
+        diagram: true,
+        paragraphs: [
+          'The browser talks to one container on Azure Container Apps, which serves both the Angular app and the .NET API. The API stores data in PostgreSQL on Neon, checks for bots with Cloudflare Turnstile, and sends messages to Qwen3 14B through OpenRouter. During development, the same code uses the smaller Qwen3 8B, running on my laptop with Ollama.',
+        ],
+      },
+      {
+        heading: 'Keeping a public AI demo safe',
+        paragraphs: [],
+        points: [
+          [
+            'Private data.',
+            'An anonymous cookie links each visitor to their own copy, and database query filters keep the copies apart. A copy expires after 24 hours without use.',
+          ],
+          [
+            'Limited cost.',
+            "AI use is capped each day per visitor, per network and across the whole site. The AI credit is prepaid with no automatic top-up, so there's a hard limit on what abuse can cost.",
+          ],
+          [
+            "Messages aren't kept.",
+            "The app doesn't store or log pasted messages, though they do go to a third-party AI provider.",
+          ],
+        ],
+      },
+      {
+        heading: 'Hosting',
+        paragraphs: [
+          "The container scales to zero when nobody is using it, so the first visit takes longer while it wakes. The database is on Neon's free tier in Singapore, close to the app in Azure's Southeast Asia region. GitHub Actions tests every change and deploys each merge to `main`, signing in to Azure with OIDC, so no Azure password is stored.",
+        ],
+      },
+      {
+        heading: "What I'd do differently",
+        paragraphs: [],
+        points: [
+          [
+            'Connect to messaging apps.',
+            'You still have to paste each message in. Receiving messages directly would remove the last manual step.',
+          ],
+          [
+            'Understand more dates.',
+            'Phrases such as "next week" or "by Monday" are left blank for a person to fill in.',
+          ],
+          [
+            'Run the AI tests automatically.',
+            'I run them by hand, because they need a local model or a paid key. A scheduled run against the live model would catch changes sooner.',
+          ],
+        ],
+      },
+    ],
+    diagramAlt:
+      "The visitor's browser talks to one container on Azure Container Apps, which serves the Angular 21 app and the .NET 10 API. The API stores data in PostgreSQL on Neon, sends messages to Qwen3 14B through OpenRouter, and checks for bots with Cloudflare Turnstile. GitHub Actions deploys the container image, signing in to Azure with OIDC.",
   },
   'chat-app': {
     summary:

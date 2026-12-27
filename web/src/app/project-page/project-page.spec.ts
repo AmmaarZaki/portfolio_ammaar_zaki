@@ -95,6 +95,34 @@ describe('Project Page', () => {
     ]);
   });
 
+  it('given WhoOrderWhat, then it has its links, both demo notes, the diagram in Architecture and two lists', async () => {
+    const page = await open('/projects/whoorderwhatdemo');
+
+    expect(text(page.querySelector('h1'))).toBe('WhoOrderWhat');
+    const header = page.querySelector('article header')!;
+    expect([...header.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      'https://github.com/AmmaarZaki/WhoOrderWhatDemo',
+      'https://whoorderwhatdemo.ammaarzaki.com',
+    ]);
+    expect([...header.querySelectorAll('.note')].map(text)).toEqual([
+      'Demo may take ~1 min to wake',
+      "10 AI extractions a day · don't paste real personal data · your data is deleted after 24 idle hours",
+    ]);
+    const headings = [...page.querySelectorAll('article h2')];
+    expect(headings.map(text)).toEqual([
+      'Why I built it',
+      'What it does',
+      'How it works',
+      'Architecture',
+      'Keeping a public AI demo safe',
+      'Hosting',
+      "What I'd do differently",
+    ]);
+    const architecture = headings.find((h) => text(h) === 'Architecture')!;
+    expect(architecture.nextElementSibling?.querySelector('app-whoorderwhat-diagram')).toBeTruthy();
+    expect(page.querySelectorAll('article ul.points')).toHaveLength(2);
+  });
+
   for (const slug of ['chat-app', 'image-classifier', 'mern-auth', 'mern-product-catalogue']) {
     it(`given /projects/${slug}, then its sections run from "Why I built it" to "What I'd do differently", ending in a list`, async () => {
       const page = await open(`/projects/${slug}`);
@@ -112,7 +140,7 @@ describe('Project Page', () => {
     });
   }
 
-  it('given the portfolio, then the pager has Back to home on the left and Next to the Python Chat App', async () => {
+  it('given the portfolio, then the pager has Back to home on the left and Next to WhoOrderWhat', async () => {
     const page = await open('/projects/portfolio');
 
     const pager = page.querySelector('nav.pager')!;
@@ -120,8 +148,8 @@ describe('Project Page', () => {
     const links = [...pager.querySelectorAll('a')];
     expect(links.map(text)).toEqual(['← Back to home', 'Next →']);
     expect(links[0].getAttribute('href')).toBe('/#projects');
-    expect(links[1].getAttribute('href')).toBe('/projects/chat-app');
-    expect(links[1].getAttribute('aria-label')).toBe('Next project: Python Chat App');
+    expect(links[1].getAttribute('href')).toBe('/projects/whoorderwhatdemo');
+    expect(links[1].getAttribute('aria-label')).toBe('Next project: WhoOrderWhat');
   });
 
   it('given a page in the middle, then the pager has Previous on the left and Next on the right, named for their pages', async () => {
@@ -151,12 +179,14 @@ describe('Project Page', () => {
   it('when Next is followed, then the next Project Page opens with its heading focused', async () => {
     const page = await open('/projects/portfolio');
 
-    page.querySelector<HTMLAnchorElement>('nav.pager a[href="/projects/chat-app"]')!.click();
+    page
+      .querySelector<HTMLAnchorElement>('nav.pager a[href="/projects/whoorderwhatdemo"]')!
+      .click();
     await fixture.whenStable();
 
-    expect(text(page.querySelector('h1'))).toBe('Python Chat App');
+    expect(text(page.querySelector('h1'))).toBe('WhoOrderWhat');
     expect(document.activeElement).toBe(page.querySelector('h1'));
-    expect(document.title).toBe('Python Chat App · Ammaar Zaki');
+    expect(document.title).toBe('WhoOrderWhat · Ammaar Zaki');
   });
 
   it('given an unknown Project Page, then the 404 page shows', async () => {

@@ -23,7 +23,7 @@ const pages = [
   },
   {
     name: 'Project with a Live Demo',
-    path: '/projects/mern-auth',
+    path: '/projects/whoorderwhatdemo',
     dockStates: ['closed', 'open'],
     focusesHeading: true,
   },

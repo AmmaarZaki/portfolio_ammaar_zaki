@@ -1,12 +1,14 @@
 /**
  * Projects copy. Signed off in sections.md (2026-12-15). Five chips per card at most.
  * Cards with a Project Page: signed off in .scratch/portfolio/projects/*.md (2026-12-19 and 2026-12-21).
+ * WhoOrderWhat, and dropping the section's intro line: signed off 2026-12-27.
  */
 import { ExternalLink } from './site';
 
 /** Projects that have a Project Page, in card order: the pager follows it. Prerender reads it too. */
 export const PROJECT_PAGE_SLUGS = [
   'portfolio',
+  'whoorderwhatdemo',
   'chat-app',
   'image-classifier',
   'mern-auth',
@@ -28,7 +30,6 @@ export interface Project {
 }
 
 export const PROJECTS_HEADING = 'Projects';
-export const PROJECTS_INTRO = 'Things I build outside work to try other stacks.';
 
 export const PROJECT_LABELS = {
   readMore: 'Read more →',
@@ -51,6 +52,15 @@ export const PROJECTS: readonly Project[] = [
     chips: ['.NET 10', 'Angular 21', 'Azure', 'Docker', 'Bicep'],
     code: repo('portfolio_ammaar_zaki'),
     page: 'portfolio',
+  },
+  {
+    name: 'WhoOrderWhat',
+    blurb:
+      "Turns a customer's direct message into an order. Paste the message, and AI picks out the customer, items, dates and notes for you to check, save and invoice.",
+    chips: ['.NET 10', 'Angular 21', 'PostgreSQL', 'Qwen3', 'Azure'],
+    code: repo('WhoOrderWhatDemo'),
+    demo: { label: LIVE_DEMO, url: 'https://whoorderwhatdemo.ammaarzaki.com', note: WAKE_NOTE },
+    page: 'whoorderwhatdemo',
   },
   {
     name: 'Python Chat App',
