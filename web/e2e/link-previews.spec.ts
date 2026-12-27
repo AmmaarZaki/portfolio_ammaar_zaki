@@ -38,6 +38,13 @@ const pages = [
       'How ammaarzaki.com is built: Angular 21 on Azure Static Web Apps, a .NET 10 API in Docker on Azure Container Apps, email through Azure Communication Services, and GitHub Actions deploys signed in with OIDC.',
   },
   {
+    path: '/projects/whoorderwhatdemo',
+    url: 'https://ammaarzaki.com/projects/whoorderwhatdemo',
+    title: 'WhoOrderWhat · Ammaar Zaki',
+    description:
+      'How WhoOrderWhat turns direct messages into orders: Angular 21, .NET 10 and PostgreSQL, with Qwen3 reading each message, and how a public AI demo is kept private and affordable.',
+  },
+  {
     path: '/projects/chat-app',
     url: 'https://ammaarzaki.com/projects/chat-app',
     title: 'Python Chat App · Ammaar Zaki',
